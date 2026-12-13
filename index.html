@@ -1,0 +1,2227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deadeye — Aim Trainer for Deadlock</title>
+<style>
+  :root{
+    --bg:#0c0e11; --panel:#14171c; --panel2:#1b1f26; --line:#272c35;
+    --text:#e8e6e1; --muted:#9aa0aa; --accent:#f0a83a; --accent2:#3cf0c8; --bad:#ff6b5a; --good:#6be08a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+  button{font:inherit;cursor:pointer}
+  #menu{max-width:1100px;margin:0 auto;padding:28px 24px 60px}
+  header{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+  .logo{font-weight:800;font-size:26px;letter-spacing:.06em}
+  .logo span{color:var(--accent)}
+  .sub{color:var(--muted);font-size:13px}
+  .senschip{margin-left:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--muted);cursor:pointer}
+  .senschip b{color:var(--text)}
+  nav{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:22px}
+  nav button{background:none;border:0;color:var(--muted);padding:10px 16px;border-bottom:2px solid transparent;font-weight:600}
+  nav button.on{color:var(--text);border-color:var(--accent)}
+  .tab{display:none}.tab.on{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .routine{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;margin-bottom:22px;background:linear-gradient(135deg,#1d1a14,#14171c 60%)}
+  .routine h2{margin:0 0 4px;font-size:20px}
+  .steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .step{font-size:12px;padding:4px 9px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+  .step.done{color:var(--good);border-color:#2f5a3b}
+  .step i{font-style:normal;font-size:10.5px;opacity:.75;margin-left:3px}
+  .step.focus,.step.check{border-color:#6a4a1c}
+  #planwhy{margin-top:10px;max-width:720px}
+  .routine .acts{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+  .trends{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:10px}
+  .trend{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 12px 8px}
+  .trend .th{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+  .trend .tv{font-size:22px;font-weight:800;margin-top:4px}
+  .trend .tl{font-size:11.5px;color:var(--muted)}
+  .trend .td{font-size:12px;margin:4px 0 6px;min-height:16px}
+  .trend .tp:hover circle:first-child{r:6}
+  .btn{background:var(--accent);color:#1a1205;border:0;border-radius:8px;padding:11px 20px;font-weight:700}
+  .btn:hover{filter:brightness(1.1)}
+  .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn.small{padding:7px 14px;font-size:13px}
+  .btn.tiny{padding:4px 10px;font-size:12px;border-radius:6px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+  .drill{display:flex;flex-direction:column;gap:8px}
+  .drill .cat{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
+  .drill h3{margin:0;font-size:17px}
+  .drill p{margin:0;color:var(--muted);font-size:13px;flex:1}
+  .drill .foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:var(--muted)}
+  .drill .foot b{color:var(--text)}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:14px}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  .stats{display:flex;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-width:150px}
+  .stat .v{font-size:24px;font-weight:800}
+  .stat .l{font-size:12px;color:var(--muted)}
+  .settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+  .settings h3{margin:0 0 12px;font-size:15px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
+  .row label{color:var(--muted);font-size:14px}
+  input[type=number],select,input[type=text]{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 9px;font:inherit;width:130px}
+  input[type=color]{width:48px;height:32px;border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:2px}
+  input[type=range]{width:140px;accent-color:var(--accent)}
+  .big{font-size:22px;font-weight:800;color:var(--accent)}
+  .note{font-size:12.5px;color:var(--muted);line-height:1.5}
+  .note b{color:var(--text)}
+  .warn{background:#2a1d10;border:1px solid #5a3a12;color:#f3c98a;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:16px}
+  #game{position:fixed;inset:0;display:none;background:#000}
+  #cv{display:block;width:100%;height:100%;cursor:crosshair}
+  #game.replay #cv{cursor:default}
+  .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,8,10,.72);backdrop-filter:blur(3px)}
+  .overlay.on{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px 30px;min-width:380px;max-width:640px;text-align:center}
+  .modal h2{margin:0 0 6px}
+  .modal .score{font-size:56px;font-weight:900;color:var(--accent);line-height:1.1;margin:8px 0}
+  .modal .pb{font-size:14px;color:var(--muted);margin-bottom:14px}
+  .modal .pb.new{color:var(--good);font-weight:700}
+  .modal .lines{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;text-align:left;margin:14px 0 18px}
+  .modal .lines div{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:4px 0;font-size:14px}
+  .modal .lines span{color:var(--muted)}
+  .modal .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .resnotes{text-align:left;margin:-4px 0 16px}
+  .keys{font-size:12px;color:var(--muted);margin-top:14px}
+  kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:11px}
+  .up{color:var(--good)}.down{color:var(--bad)}
+  #chprev{background:#2a3038;border-radius:8px;border:1px solid var(--line)}
+  .cnote{font-size:13px;line-height:1.45;padding:8px 10px;border-radius:8px;margin:6px 0;border-left:3px solid var(--line);background:var(--panel2)}
+  .cnote.tip{border-color:var(--accent)}
+  .cnote.good{border-color:var(--good)}
+  .cnote.info{border-color:#5a6370}
+  /* replay viewer */
+  #rp-bar,#rp-side{display:none}
+  #game.replay #rp-bar{display:flex}
+  #game.replay #rp-side{display:block}
+  #game.replay.noside #rp-side{display:none}
+  #rp-bar{position:fixed;left:0;right:0;bottom:0;height:64px;background:rgba(20,23,28,.97);border-top:1px solid var(--line);align-items:center;gap:10px;padding:0 14px}
+  #rp-bar select{width:auto;padding:5px 6px;font-size:13px}
+  #rp-bar label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  #rp-tl{flex:1;height:30px;cursor:pointer;border-radius:5px;min-width:120px}
+  #rp-time{font-size:13px;color:var(--muted);min-width:96px;text-align:right;font-variant-numeric:tabular-nums}
+  #rp-side{position:fixed;top:0;right:0;bottom:64px;width:350px;background:rgba(20,23,28,.95);border-left:1px solid var(--line);overflow:auto;padding:16px}
+  #rp-side h3{margin:0 0 2px;font-size:17px}
+  #rp-side h4{margin:16px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px}
+  .kv span{color:var(--muted)}
+  .elist div{font-size:12.5px;padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;border:1px solid transparent}
+  .elist div:hover{background:var(--panel2)}
+  .elist div.cur{border-color:var(--accent);background:var(--panel2)}
+  .tag{font-size:11px;padding:1px 6px;border-radius:10px;background:#2a2f37;color:var(--muted);white-space:nowrap}
+  .chart{position:relative}
+  .chart .tip{display:none;position:absolute;top:4px;background:#0c0e11;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:11.5px;pointer-events:none;white-space:nowrap;z-index:2}
+  .chart .tip i,.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+  .legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin:2px 0 2px}
+  .ctitle{font-size:12px;color:var(--text);margin:10px 0 2px;font-weight:600}
+  .tag.over{background:#3a2316;color:#ffb27a}.tag.under{background:#1d2a3a;color:#8cc4ff}.tag.on{background:#1b3324;color:#8be0a4}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <header>
+    <div>
+      <div class="logo">DEAD<span>EYE</span></div>
+      <div class="sub">Aim trainer tuned to your Deadlock sensitivity</div>
+    </div>
+    <div class="senschip" id="senschip" title="Open settings"></div>
+  </header>
+  <nav>
+    <button data-tab="train" class="on">Train</button>
+    <button data-tab="replays">Replays</button>
+    <button data-tab="progress">Progress</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+
+  <section class="tab on" id="tab-train">
+    <div id="blocked" class="warn" style="display:none"></div>
+    <div id="firstrun" class="warn" style="display:none">First time here? Open <b>Settings</b> and enter your Deadlock sensitivity and mouse DPI so mouse movement here matches the game.</div>
+    <div class="card routine">
+      <div>
+        <h2 id="plantitle">Daily routine</h2>
+        <div class="sub" id="routinesub"></div>
+        <div id="planwhy"></div>
+        <div class="steps" id="routinesteps"></div>
+      </div>
+      <div class="acts">
+        <button class="btn" id="startroutine">Start</button>
+        <button class="btn ghost small" id="stdroutine" title="Play the standard 8-drill routine instead of today's plan">Standard routine</button>
+      </div>
+    </div>
+    <div class="grid" id="drillgrid"></div>
+  </section>
+
+  <section class="tab" id="tab-replays">
+    <div class="card">
+      <p class="note" style="margin-top:0">Every run records your mouse movement. Open a replay to watch it with a trail behind the crosshair and see where you overshoot, stop short, or trail behind a target.
+      The last 50 replays are kept; <b>pin</b> one to keep it longer. <b>Export</b> saves a JSON file you can analyze elsewhere.</p>
+      <table>
+        <thead><tr><th>When</th><th>Drill</th><th>Score</th><th>Movement</th><th></th></tr></thead>
+        <tbody id="replaybody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-progress">
+    <div class="stats" id="topstats"></div>
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 2px;font-size:16px">Technique trends</h3>
+      <div class="note">How your movement habits change over the last 30 days, from every drill at any difficulty. One dot per day you trained (hover for details); the dashed green line is the goal. Lower is better for all of these.</div>
+      <div class="trends" id="trendgrid"></div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 2px;font-size:16px">Warm-up and fatigue</h3>
+      <div class="note">How your aim changes from the start to the end of a drill, and from your first drill of the day to later ones, over the last 30 days. Each run is compared with its own average, so drills and difficulties can be mixed.</div>
+      <div id="withinrun"></div>
+    </div>
+    <div class="card">
+      <div class="note" id="progressnote" style="margin-bottom:8px"></div>
+      <table>
+        <thead><tr><th>Drill</th><th>Best</th><th>Last</th><th>Avg (last 7)</th><th>Sessions</th><th>Trend (last 30)</th></tr></thead>
+        <tbody id="progbody"></tbody>
+      </table>
+      <div style="display:flex;gap:10px;margin-top:16px">
+        <button class="btn ghost small" id="export">Export history (JSON)</button>
+        <button class="btn ghost small" id="resetdata">Reset history</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-settings">
+    <div class="settings">
+      <div class="card">
+        <h3>Sensitivity (matches Deadlock)</h3>
+        <div class="row"><label>Deadlock sensitivity</label><input type="number" step="0.01" min="0.01" data-k="sens"></div>
+        <div class="row"><label>Mouse DPI</label><input type="number" step="50" min="50" data-k="dpi"></div>
+        <div class="row"><label>cm per 360°</label><span class="big" id="cm360"></span></div>
+        <div class="row"><label>Degrees per mouse count</label><span id="degcount"></span></div>
+        <div class="row"><label>Raw input (ignore Windows pointer settings)</label><input type="checkbox" data-k="raw"></div>
+        <p class="note">Deadlock turns <b>0.044° per mouse count × sensitivity</b> (twice CS2's 0.022). This trainer uses the same formula, so the same hand movement turns you the same distance.
+        Raw input works in <b>Chrome and Edge</b>. In other browsers, set Windows pointer speed to 6/11 and turn off "Enhance pointer precision".</p>
+      </div>
+      <div class="card">
+        <h3>Field of view</h3>
+        <div class="row"><label>FOV</label><input type="number" step="1" min="50" max="140" data-k="fov"></div>
+        <div class="row"><label>FOV type</label>
+          <select data-k="fovMode">
+            <option value="source43">Source-style (4:3 horizontal)</option>
+            <option value="horizontal">Horizontal (actual)</option>
+            <option value="vertical">Vertical</option>
+          </select></div>
+        <p class="note">Enter your in-game FOV. FOV changes how large targets look and how fast they appear to move across the screen. It does not change how far your mouse travels for a turn. If targets look too zoomed in or out next to the game, try a different FOV type.</p>
+        <h3 style="margin-top:18px">Drills</h3>
+        <div class="row"><label>Drill length</label>
+          <select data-k="duration"><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option><option value="90">90 s</option></select></div>
+        <div class="row"><label>Difficulty</label>
+          <select data-k="difficulty"><option value="0">Easy: bigger, slower</option><option value="1">Normal</option><option value="2">Hard: smaller, faster</option></select></div>
+        <div class="row"><label>Target color</label><input type="color" data-k="targetColor"></div>
+        <div class="row"><label>Sounds</label><input type="checkbox" data-k="sound"></div>
+        <div class="row"><label>Volume</label><input type="range" min="0" max="1" step="0.05" data-k="volume"></div>
+        <div class="row"><label>Invert Y</label><input type="checkbox" data-k="invertY"></div>
+      </div>
+      <div class="card">
+        <h3>Crosshair</h3>
+        <canvas id="chprev" width="300" height="120" style="width:100%;height:120px"></canvas>
+        <div class="row"><label>Color</label><input type="color" data-k="chColor"></div>
+        <div class="row"><label>Line length</label><input type="range" min="0" max="20" step="1" data-k="chLen"></div>
+        <div class="row"><label>Gap</label><input type="range" min="0" max="20" step="1" data-k="chGap"></div>
+        <div class="row"><label>Thickness</label><input type="range" min="1" max="6" step="0.5" data-k="chThick"></div>
+        <div class="row"><label>Center dot</label><input type="checkbox" data-k="chDot"></div>
+        <div class="row"><label>Outline</label><input type="checkbox" data-k="chOutline"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="game">
+  <canvas id="cv"></canvas>
+  <div id="rp-side"></div>
+  <div id="rp-bar">
+    <button class="btn ghost tiny" id="rp-prev" title="Previous target / direction change ( [ )">⏮</button>
+    <button class="btn tiny" id="rp-play" style="min-width:64px">Play</button>
+    <button class="btn ghost tiny" id="rp-next" title="Next target / direction change ( ] )">⏭</button>
+    <canvas id="rp-tl"></canvas>
+    <span id="rp-time"></span>
+    <label>Speed <select id="rp-speed"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option></select></label>
+    <label>Trail <select id="rp-trail"><option value="0.3">0.3 s</option><option value="0.6">0.6 s</option><option value="1" selected>1 s</option><option value="2">2 s</option><option value="5">5 s</option></select></label>
+    <label>View <select id="rp-mode"><option value="pov">Your view</option><option value="target">Locked on target</option></select></label>
+    <label>Zoom <select id="rp-zoom"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+    <button class="btn ghost tiny" id="rp-panel">Panel</button>
+    <button class="btn ghost tiny" id="rp-export">Export</button>
+    <button class="btn ghost tiny" id="rp-close">Close</button>
+  </div>
+</div>
+
+<div class="overlay" id="ov-pause"><div class="modal">
+  <h2 id="pausetitle">Paused</h2>
+  <p class="sub" id="pausemsg">Click Resume to lock the mouse and keep going.</p>
+  <div class="btns">
+    <button class="btn" id="resume">Resume</button>
+    <button class="btn ghost" id="restart">Restart drill</button>
+    <button class="btn ghost" id="quit">Quit to menu</button>
+  </div>
+</div></div>
+
+<div class="overlay" id="ov-results"><div class="modal">
+  <div class="sub" id="res-step"></div>
+  <h2 id="res-name"></h2>
+  <div class="score" id="res-score"></div>
+  <div class="pb" id="res-pb"></div>
+  <div class="lines" id="res-lines"></div>
+  <div class="resnotes" id="res-notes"></div>
+  <div class="btns">
+    <button class="btn" id="res-next">Next</button>
+    <button class="btn ghost" id="res-retry">Retry</button>
+    <button class="btn ghost" id="res-replay">Watch replay</button>
+    <button class="btn ghost" id="res-menu">Menu</button>
+  </div>
+  <div class="keys"><kbd>Space</kbd> / click: <span id="res-spacelbl">next</span> · <kbd>R</kbd> retry · <kbd>V</kbd> replay · <kbd>Esc</kbd> free the mouse</div>
+</div></div>
+
+<div class="overlay" id="ov-routine"><div class="modal" style="min-width:520px">
+  <h2>Routine complete</h2>
+  <p class="sub" id="rd-sub"></p>
+  <table style="margin:12px 0 18px"><thead><tr><th>Drill</th><th>Score</th><th>vs avg</th><th>Best</th></tr></thead><tbody id="rd-body"></tbody></table>
+  <div id="rd-focus" style="text-align:left;margin-bottom:16px"></div>
+  <div class="btns"><button class="btn" id="rd-menu">Back to menu</button></div>
+</div></div>
+
+<script>
+'use strict';
+// ---------- constants & storage ----------
+const DEG = Math.PI / 180;
+const YAW = 0.044;           // Deadlock: degrees per mouse count at sensitivity 1
+const FLOOR = -1.7;          // eye height above floor (m)
+const KEEP_REPLAYS = 50;
+const DEFAULTS = {sens:1, dpi:800, raw:true, fov:90, fovMode:'source43', duration:60, difficulty:1,
+  targetColor:'#ff5a3c', sound:true, volume:0.4, invertY:false,
+  chColor:'#3cf0c8', chLen:6, chGap:4, chThick:2, chDot:false, chOutline:true};
+const firstRun = !localStorage.getItem('dlat.settings');
+let S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('dlat.settings') || '{}'));
+let HISTORY = JSON.parse(localStorage.getItem('dlat.history') || '[]');
+let ROUTINES = JSON.parse(localStorage.getItem('dlat.routines') || '[]');
+const saveSettings = () => localStorage.setItem('dlat.settings', JSON.stringify(S));
+const saveHistory = () => localStorage.setItem('dlat.history', JSON.stringify(HISTORY));
+const saveRoutines = () => localStorage.setItem('dlat.routines', JSON.stringify(ROUTINES));
+const dayKey = d => { d = new Date(d); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+
+// replays live in IndexedDB (too big for localStorage)
+const RDB = {
+  _p:null,
+  open(){
+    return this._p || (this._p = new Promise((res, rej) => {
+      const r = indexedDB.open('deadeye', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('replays', {keyPath:'id'});
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    }));
+  },
+  async run(mode, fn){
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('replays', mode), req = fn(tx.objectStore('replays'));
+      tx.oncomplete = () => res(req && req.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    });
+  },
+  put(o){ return this.run('readwrite', s => s.put(o)); },
+  get(id){ return this.run('readonly', s => s.get(id)); },
+  del(id){ return this.run('readwrite', s => s.delete(id)); },
+};
+
+// ---------- math ----------
+const rand = (a, b) => a + Math.random() * (b - a);
+const sign = () => Math.random() < .5 ? -1 : 1;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const lenv = a => Math.hypot(a[0], a[1], a[2]);
+const angPos = (yawD, pitD, dist) => { const y = yawD*DEG, p = pitD*DEG; return [Math.sin(y)*Math.cos(p)*dist, Math.sin(p)*dist, Math.cos(y)*Math.cos(p)*dist]; };
+const dirFrom = (yawD, pitD) => angPos(yawD, pitD, 1);
+const angleBetween = (a, b) => Math.acos(clamp(dot(a, b) / (lenv(a)*lenv(b)), -1, 1)) / DEG;
+const SZ = () => [1.25, 1, 0.8][S.difficulty];
+const SP = () => [0.75, 1, 1.3][S.difficulty];
+const avg = (arr, f = x => x) => arr.length ? arr.reduce((s, x) => s + f(x), 0) / arr.length : null;
+const frac = (arr, f) => arr.length ? arr.filter(f).length / arr.length : null;
+
+// ---------- camera ----------
+const cam = {yaw:0, pitch:0};
+let V = {cy:1, sy:0, cp:1, sp:0, f:500, pitch:0};
+function camDir(){ return dirFrom(cam.yaw, cam.pitch); }
+function setupView(yaw = cam.yaw, pitch = cam.pitch, zoom = 1, fov = S.fov, mode = S.fovMode){
+  const y = yaw*DEG, p = pitch*DEG;
+  V.cy = Math.cos(y); V.sy = Math.sin(y); V.cp = Math.cos(p); V.sp = Math.sin(p); V.pitch = pitch;
+  const t = Math.tan(clamp(fov, 30, 160) / 2 * DEG);
+  V.f = (mode === 'horizontal' ? (W/2)/t : mode === 'vertical' ? (H/2)/t : (H/2)/(t*0.75)) * zoom;
+}
+function toCam(p){
+  const x1 = p[0]*V.cy - p[2]*V.sy, z1 = p[0]*V.sy + p[2]*V.cy, y1 = p[1];
+  return [x1, y1*V.cp - z1*V.sp, y1*V.sp + z1*V.cp];
+}
+const proj = c => [W/2 + V.f*c[0]/c[2], H/2 - V.f*c[1]/c[2]];
+
+// ---------- ray tests ----------
+function raySphere(d, c, r){ const t = dot(c, d); if (t < 0) return Infinity; const d2 = dot(c, c) - t*t; return d2 <= r*r ? t : Infinity; }
+function raySegDist2(d, a, b){ // ray from origin along unit d vs segment a-b
+  const e = sub(b, a), r = [-a[0], -a[1], -a[2]];
+  const E = dot(e, e), F = dot(e, r), C = dot(d, r), B = dot(d, e), den = E - B*B;
+  let s = den > 1e-9 ? Math.max(0, (B*F - C*E) / den) : 0;
+  let t = (B*s + F) / E;
+  if (t < 0){ t = 0; s = Math.max(0, -C); } else if (t > 1){ t = 1; s = Math.max(0, B - C); }
+  const p1 = [d[0]*s, d[1]*s, d[2]*s], p2 = [a[0]+e[0]*t, a[1]+e[1]*t, a[2]+e[2]*t];
+  const q = sub(p1, p2); return [dot(q, q), s];
+}
+function heroParts(t){ const [x, y, z] = t.p; return {a:[x, y + t.bodyR, z], b:[x, y + 1.1, z], head:[x, y + 1.62, z]}; }
+function hitTest(t, d){
+  if (t.kind === 'sphere'){ const s = raySphere(d, t.p, t.r); return s < Infinity ? {s, part:'body'} : null; }
+  const P = heroParts(t);
+  const hs = raySphere(d, P.head, t.headR);
+  if (hs < Infinity) return {s:hs, part:'head'};
+  const [d2, s] = raySegDist2(d, P.a, P.b);
+  return d2 <= t.bodyR*t.bodyR ? {s, part:'body'} : null;
+}
+function castRay(){
+  const d = camDir(); let best = null;
+  for (const t of g.targets){ const h = hitTest(t, d); if (h && (!best || h.s < best.s)) best = {t, part:h.part, s:h.s}; }
+  return best;
+}
+
+// ---------- sound ----------
+// Everything is synthesized: layered transient crack + body thump + tuned ping, through a compressor and a short room reverb.
+let actx = null, master = null, verb = null, noiseBuf = null, combo = 0;
+function audio(){
+  if (!S.sound || S.volume <= 0) return null;
+  try {
+    if (!actx){
+      actx = new AudioContext();
+      const comp = actx.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.15;
+      master = actx.createGain(); master.connect(comp).connect(actx.destination);
+      const len = Math.floor(actx.sampleRate * 0.5), ir = actx.createBuffer(2, len, actx.sampleRate);
+      for (let c = 0; c < 2; c++){ const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.5); }
+      verb = actx.createConvolver(); verb.buffer = ir;
+      const vg = actx.createGain(); vg.gain.value = 0.22; verb.connect(vg).connect(master);
+      noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+      const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    }
+    if (actx.state === 'suspended') actx.resume();
+    master.gain.value = S.volume * 1.1;
+    return actx;
+  } catch(e){ return null; }
+}
+function sndOut(node, wet){ node.connect(master); if (wet){ const s = actx.createGain(); s.gain.value = wet; node.connect(s).connect(verb); } }
+function env(t, vol, attack, dur){ const gn = actx.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + attack); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur); return gn; }
+function tone(t, f, o = {}){
+  const {type = 'sine', dur = 0.15, vol = 0.3, f2 = null, attack = 0.002, wet = 0.3} = o;
+  const osc = actx.createOscillator(), gn = env(t, vol, attack, dur);
+  osc.type = type; osc.frequency.setValueAtTime(f, t); if (f2) osc.frequency.exponentialRampToValueAtTime(f2, t + dur * 0.7);
+  osc.connect(gn); sndOut(gn, wet); osc.start(t); osc.stop(t + dur + 0.05);
+}
+function noise(t, o = {}){
+  const {dur = 0.03, vol = 0.3, type = 'bandpass', f = 3000, f2 = null, q = 1, wet = 0.15} = o;
+  const src = actx.createBufferSource(), fl = actx.createBiquadFilter(), gn = env(t, vol, 0.001, dur);
+  src.buffer = noiseBuf; fl.type = type; fl.Q.value = q;
+  fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  src.connect(fl).connect(gn); sndOut(gn, wet); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+}
+// consecutive hits climb a major pentatonic scale, so a clean streak sounds like it's building
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+const semi = n => Math.pow(2, n / 12), vary = () => 1 + (Math.random() - 0.5) * 0.025;
+function sHit(){
+  const a = audio(); if (!a) return; const t = a.currentTime;
+  const p = semi(PENTA[Math.min(combo, PENTA.length - 1)]) * vary(); combo++;
+  noise(t, {dur:0.02, vol:0.55, f:4200, q:0.7, wet:0});              // crack
+  tone(t, 190, {f2:55, dur:0.1, vol:0.6, wet:0});                       // thump
+  tone(t, 880 * p, {dur:0.28, vol:0.2, wet:0.4});                       // ping
+  tone(t, 1320 * p, {dur:0.2, vol:0.11, wet:0.4});                      // fifth above
+  tone(t + 0.003, 2640 * p, {type:'triangle', dur:0.05, vol:0.05, wet:0});   // sparkle
+}
+function sBody(){   // a hit that didn't kill: solid but duller, keeps the streak alive
+  const a = audio(); if (!a) return; const t = a.currentTime;
+  noise(t, {dur:0.02, vol:0.4, f:2600, q:0.8, wet:0});
+  tone(t, 160, {f2:60, dur:0.09, vol:0.5, wet:0});
+  tone(t, 587 * vary(), {type:'triangle', dur:0.12, vol:0.12, wet:0.2});
+}
+function sCrit(){
+  const a = audio(); if (!a) return; const t = a.currentTime;
+  const p = semi(PENTA[Math.min(combo, PENTA.length - 1)]) * vary(); combo++;
+  noise(t, {dur:0.025, vol:0.6, f:5200, q:0.6, wet:0});
+  tone(t, 210, {f2:50, dur:0.12, vol:0.65, wet:0});
+  tone(t, 1175 * p, {dur:0.35, vol:0.2, wet:0.5});                     // bell
+  tone(t, 1760 * p, {dur:0.3, vol:0.12, wet:0.5});
+  tone(t + 0.055, 2350 * p, {dur:0.4, vol:0.14, wet:0.6});              // the second "ding"
+  tone(t + 0.055, 2365 * p, {dur:0.4, vol:0.08, wet:0.6});              // slight detune shimmer
+}
+function sKill(){   // a target with health goes down: pop, sub drop and a quick rising chord
+  const a = audio(); if (!a) return; const t = a.currentTime;
+  noise(t, {dur:0.22, vol:0.45, type:'lowpass', f:3500, f2:250, q:0.9, wet:0.3});
+  tone(t, 140, {f2:38, dur:0.22, vol:0.75, wet:0});
+  [0, 4, 7, 12].forEach((n, i) => tone(t + i * 0.035, 784 * semi(n) * vary(), {dur:0.3, vol:0.13, wet:0.5}));
+}
+function sMiss(){   // soft and dull: you notice it, but it doesn't nag
+  combo = 0;
+  const a = audio(); if (!a) return; const t = a.currentTime;
+  noise(t, {dur:0.07, vol:0.16, type:'lowpass', f:1100, f2:300, q:0.7, wet:0});
+  tone(t, 150, {f2:85, dur:0.08, vol:0.2, wet:0});
+}
+function sTick(streak){   // tracking hit confirm, 10 per second; pitch rises the longer you stay on
+  const a = audio(); if (!a) return; const t = a.currentTime;
+  const p = semi(PENTA[Math.min(Math.floor(streak / 0.5), 5)]) * vary();
+  noise(t, {dur:0.012, vol:0.3, f:4800, q:0.8, wet:0});
+  tone(t, 150, {f2:70, dur:0.045, vol:0.28, wet:0});
+  tone(t, 1320 * p, {dur:0.06, vol:0.07, wet:0.15});
+}
+function sDry(){   // firing but off target: a faint muffled tick
+  const a = audio(); if (!a) return; const t = a.currentTime;
+  noise(t, {dur:0.02, vol:0.07, type:'lowpass', f:700, q:0.7, wet:0});
+}
+function sBest(){
+  const a = audio(); if (!a) return; const t = a.currentTime;
+  [0, 4, 7, 12, 16].forEach((n, i) => tone(t + i * 0.07, 659 * semi(n), {dur:0.5, vol:0.13, wet:0.6}));
+}
+
+// ---------- target factories ----------
+let g = null; // current game state
+let targetSeq = 0;
+function sphere(p, r, extra){ return Object.assign({id:++targetSeq, kind:'sphere', p, r, born:g.t, lit:0}, extra || {}); }
+function hero(x, z, extra){ return Object.assign({id:++targetSeq, kind:'hero', p:[x, FLOOR, z], bodyR:0.32*SZ(), headR:0.2*SZ(), born:g.t, lit:0, vx:0, vy:0, vz:0, timer:0}, extra || {}); }
+function spawnApart(yr, pr, dist, minSep){
+  let p;
+  for (let i = 0; i < 40; i++){
+    p = angPos(rand(yr[0], yr[1]), rand(pr[0], pr[1]), dist);
+    if (g.targets.every(t => angleBetween(t.p, p) > minSep)) break;
+  }
+  return p;
+}
+function strafe(t, dt, minX, maxX, spd, intv){
+  t.timer -= dt;
+  if (t.timer <= 0){ t.timer = rand(intv[0], intv[1]); t.vx = sign() * rand(spd[0], spd[1]) * SP(); }
+  t.p[0] += t.vx * dt;
+  if (t.p[0] < minX){ t.p[0] = minX; t.vx = Math.abs(t.vx); }
+  if (t.p[0] > maxX){ t.p[0] = maxX; t.vx = -Math.abs(t.vx); }
+}
+function angWander(t, dt, spd, intv, dash, yr, pr){
+  t.timer -= dt; t.dashT = Math.max(0, (t.dashT || 0) - dt);
+  if (t.timer <= 0){
+    t.timer = rand(intv[0], intv[1]);
+    const a = rand(0, Math.PI*2), m = rand(spd[0], spd[1]) * SP();
+    t.vy = Math.cos(a) * m; t.vp = Math.sin(a) * m * 0.6;
+    if (dash && Math.random() < 0.25) t.dashT = 0.22;
+  }
+  const k = t.dashT > 0 ? 3.5 : 1;
+  t.ay += t.vy * k * dt; t.ap += t.vp * k * dt;
+  if (t.ay < yr[0]){ t.ay = yr[0]; t.vy = Math.abs(t.vy); } if (t.ay > yr[1]){ t.ay = yr[1]; t.vy = -Math.abs(t.vy); }
+  if (t.ap < pr[0]){ t.ap = pr[0]; t.vp = Math.abs(t.vp); } if (t.ap > pr[1]){ t.ap = pr[1]; t.vp = -Math.abs(t.vp); }
+  t.p = angPos(t.ay, t.ap, t.dist);
+}
+
+// ---------- results helpers ----------
+const pct = v => (v * 100).toFixed(1) + '%';
+const pct0 = v => v == null ? '–' : Math.round(v * 100) + '%';
+const ms = arr => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length * 1000) + ' ms' : '–';
+const fms = s => s == null ? '–' : Math.round(s * 1000) + ' ms';
+const fdeg = d => d == null ? '–' : d.toFixed(d < 10 ? 2 : 1) + '°';
+function clickResult(st){
+  const acc = st.shots ? st.hits / st.shots : 0;
+  return {score:Math.round(st.hits * 100 * acc), acc, lines:[['Hits', st.hits], ['Shots', st.shots], ['Accuracy', pct(acc)], ['Avg time to kill', ms(st.ttk)]]};
+}
+function trackResult(st, dur){
+  const on = st.onTime / dur, acc = st.heldTime ? st.onTime / st.heldTime : 0;
+  return {score:Math.round(on * 1000) / 10, unit:'%', acc, lines:[['Time on target', pct(on)], ['Accuracy while firing', pct(acc)], ['Time firing', st.heldTime.toFixed(1) + ' s'], ['Longest streak', st.bestStreak.toFixed(2) + ' s']]};
+}
+function clickFire(g, hit, respawn){
+  if (!hit) return;
+  g.stats.hits++; g.stats.ttk.push(g.t - hit.t.born); sHit(); hitmark('hit');
+  g.targets.splice(g.targets.indexOf(hit.t), 1); respawn(g);
+}
+
+// ---------- drills ----------
+const DRILLS = [
+  {id:'grid', name:'Flick Grid', cat:'Flicking', type:'click',
+   desc:'Three targets on the wall. Click them as fast as you can. Warms up target pickup and flick speed.',
+   spawn(g){ g.targets.push(sphere(spawnApart([-20, 20], [-8, 12], 16, 7), 0.45*SZ())); },
+   setup(g){ for (let i = 0; i < 3; i++) this.spawn(g); },
+   fire(g, hit){ clickFire(g, hit, g => this.spawn(g)); },
+   result:clickResult},
+
+  {id:'micro', name:'Micro Adjust', cat:'Precision', type:'click',
+   desc:'Tiny targets that spawn just next to the last one. Trains the small, controlled corrections you make before a crit on a far-away hero.',
+   spawn(g){
+     const a = rand(0, Math.PI*2), m = rand(2.5, 8);
+     g.last.y = clamp(g.last.y + Math.cos(a)*m, -25, 25); g.last.p = clamp(g.last.p + Math.sin(a)*m, -6, 16);
+     g.targets.push(sphere(angPos(g.last.y, g.last.p, 18), 0.2*SZ()));
+   },
+   setup(g){ g.last = {y:0, p:3}; this.spawn(g); },
+   fire(g, hit){ clickFire(g, hit, g => this.spawn(g)); },
+   result:clickResult},
+
+  {id:'wide', name:'Wide Flicks', cat:'Flicking', type:'click',
+   desc:'One target spawns 40–120° away, sometimes behind you. Turn and kill it, like when you get shot from the side in a lane fight. An arrow points to it while it is off-screen.',
+   spawn(g){ g.targets.push(sphere(angPos(cam.yaw + sign()*rand(40, 120), rand(-6, 20), 16), 0.5*SZ())); },
+   setup(g){ g.targets.push(sphere(angPos(sign()*rand(25, 45), rand(0, 12), 16), 0.5*SZ())); },
+   fire(g, hit){ clickFire(g, hit, g => this.spawn(g)); },
+   result:clickResult},
+
+  {id:'strafe', name:'Strafe Track', cat:'Tracking', type:'track',
+   desc:'Hold fire on a hero-sized target doing A-D strafes. Most Deadlock guns fire automatically, so staying on target through direction changes is where most of your damage comes from.',
+   setup(g){ g.targets.push(hero(0, 15)); },
+   update(g, dt){
+     const t = g.targets[0];
+     strafe(t, dt, -7, 7, [3.5, 6.5], [0.15, 0.8]);
+     t.zt = (t.zt || 0) - dt; if (t.zt <= 0){ t.zt = rand(0.8, 2); t.vz = rand(-1.5, 1.5); }
+     t.p[2] = clamp(t.p[2] + t.vz*dt, 10, 22);
+   },
+   result:trackResult},
+
+  {id:'headshot', name:'Crit Taps', cat:'Precision', type:'click',
+   desc:'Strafing heroes at range. A head hit is a crit: it kills and spawns the next hero. Body hits are worth less. Trains keeping your crosshair at head height.',
+   spawn(g){
+     const yw = rand(-30, 30)*DEG, d = rand(14, 24), x = Math.sin(yw)*d;
+     g.targets.push(hero(x, Math.cos(yw)*d, {x0:x}));
+   },
+   setup(g){ this.spawn(g); },
+   update(g, dt){ for (const t of g.targets) strafe(t, dt, t.x0 - 4, t.x0 + 4, [2.5, 5], [0.3, 1.0]); },
+   fire(g, hit){
+     if (!hit) return;
+     if (hit.part === 'head'){
+       g.stats.head++; g.stats.ttk.push(g.t - hit.t.born); sCrit(); hitmark('crit');
+       g.targets.splice(g.targets.indexOf(hit.t), 1); this.spawn(g);
+     } else { g.stats.body++; sBody(); hitmark('hit'); hit.t.lit = 0.12; }
+   },
+   result(st){
+     const hits = st.head + st.body, acc = st.shots ? hits / st.shots : 0;
+     return {score:Math.round((st.head*300 + st.body*100) * acc), acc,
+       lines:[['Crits (kills)', st.head], ['Body hits', st.body], ['Crit rate', pct(hits ? st.head/hits : 0)], ['Accuracy', pct(acc)], ['Avg time to crit', ms(st.ttk)], ['Shots', st.shots]]};
+   }},
+
+  {id:'dash', name:'Dash Track', cat:'Reactive tracking', type:'track',
+   desc:'An orb that changes direction without warning and sometimes dashes. Hold fire and stay on it. Trains reacting to dashes, slides and sudden direction changes.',
+   setup(g){ g.targets.push(sphere(angPos(0, 6, 14), 0.45*SZ(), {ay:0, ap:6, dist:14, vy:0, vp:0, timer:0})); },
+   update(g, dt){ angWander(g.targets[0], dt, [18, 38], [0.25, 1.0], true, [-35, 35], [-5, 25]); },
+   result:trackResult},
+
+  {id:'switch', name:'Target Switch', cat:'Tracking', type:'track', hp:true,
+   desc:'Three targets with health. Hold fire to burn each one down, then snap to the next. Trains switching targets quickly in teamfights.',
+   spawn(g){
+     let ay, ap, dist, p;
+     for (let i = 0; i < 30; i++){
+       ay = rand(-35, 35); ap = rand(-4, 16); dist = rand(12, 20); p = angPos(ay, ap, dist);
+       if (g.targets.every(t => angleBetween(t.p, p) > 12)) break;
+     }
+     g.targets.push(sphere(p, 0.5*SZ(), {ay, ap, dist, vy:0, vp:0, timer:0, hp:100}));
+   },
+   setup(g){ for (let i = 0; i < 3; i++) this.spawn(g); },
+   update(g, dt){ for (const t of g.targets) angWander(t, dt, [5, 12], [0.6, 1.4], false, [-38, 38], [-5, 20]); },
+   onTrack(g, hit, dt){
+     hit.t.hp -= 280 * dt;
+     if (hit.t.hp <= 0){
+       g.stats.kills++; g.stats.ttk.push(g.t - hit.t.born); sKill(); hitmark('kill');
+       g.targets.splice(g.targets.indexOf(hit.t), 1); this.spawn(g);
+     }
+   },
+   result(st){
+     const acc = st.heldTime ? st.onTime / st.heldTime : 0;
+     return {score:Math.round(st.kills * 100 * acc), acc, lines:[['Kills', st.kills], ['Accuracy while firing', pct(acc)], ['Avg time per kill', ms(st.ttk)], ['Time firing', st.heldTime.toFixed(1) + ' s']]};
+   }},
+
+  {id:'air', name:'Air Track', cat:'Vertical tracking', type:'track',
+   desc:'A hero that strafes, jumps, double-jumps and air-dashes. Hold fire and track it. Trains the vertical tracking you need against jumping heroes and zipline drops.',
+   setup(g){ g.targets.push(hero(0, 15, {jt:0.6, dj:false})); },
+   update(g, dt){
+     const t = g.targets[0];
+     const grounded = t.p[1] <= FLOOR + 1e-4;
+     t.jt -= dt;
+     if (grounded && t.jt <= 0){ t.vy = rand(6, 8.5); t.jt = rand(0.5, 1.5); t.dj = Math.random() < 0.45; }
+     if (!grounded){
+       t.vy -= 18 * dt;
+       if (t.dj && t.vy < 1){ t.vy = rand(5.5, 7.5); t.dj = false; }
+       if (Math.random() < dt * 0.5){ t.vx = sign() * 10 * SP(); t.timer = 0.22; }
+     }
+     t.p[1] += t.vy * dt; if (t.p[1] < FLOOR){ t.p[1] = FLOOR; t.vy = 0; }
+     strafe(t, dt, -7, 7, [3, 6], [0.2, 0.9]);
+     t.p[2] = clamp(t.p[2], 12, 18);
+   },
+   result:trackResult},
+
+  {id:'sandbox', name:'Sandbox', cat:'Sensitivity check', type:'click', sandbox:true,
+   desc:'No timer, no score. Use the compass to check your sensitivity: one full turn should take the same mouse distance as in Deadlock.',
+   spawn(g){ g.targets.push(sphere(spawnApart([-25, 25], [-6, 14], 16, 7), 0.45)); },
+   setup(g){ for (let i = 0; i < 3; i++) this.spawn(g); },
+   fire(g, hit){ clickFire(g, hit, g => this.spawn(g)); },
+   result:clickResult},
+];
+const ROUTINE = ['grid', 'micro', 'wide', 'strafe', 'headshot', 'dash', 'switch', 'air'];
+const drillById = id => DRILLS.find(d => d.id === id);
+
+// ---------- history queries ----------
+const recs = id => HISTORY.filter(r => r.drill === id && r.difficulty === S.difficulty && r.duration === S.duration);
+const best = id => { const r = recs(id); return r.length ? Math.max(...r.map(x => x.score)) : null; };
+const isPctDrill = id => drillById(id).type === 'track' && !drillById(id).hp;
+const fmtScore = (id, v) => v == null ? '–' : (isPctDrill(id) ? v.toFixed(1) + '%' : Math.round(v).toLocaleString());
+const avgLast = (id, n) => { const r = recs(id).slice(-n); return r.length ? r.reduce((a, b) => a + b.score, 0) / r.length : null; };
+function streak(){
+  const days = new Set(ROUTINES.map(dayKey)); let n = 0; const d = new Date();
+  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  while (days.has(dayKey(d))){ n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+// ================= RECORDING =================
+// frames: flat [t, yaw, pitch, flags] per rendered frame (flags bit0 = firing, bit1 = crosshair on a target)
+// targets: per target, samples [t, x, y, z, hp] written whenever it moves
+let REC = null;
+function recStart(){ REC = drill.sandbox ? null : {frames:[], targets:{}, shots:[], kills:[]}; }
+function recTarget(t){
+  let T = REC.targets[t.id];
+  if (!T) T = REC.targets[t.id] = {id:t.id, kind:t.kind, r:t.r || 0, bodyR:t.bodyR || 0, headR:t.headR || 0, born:t.born, died:null, s:[], last:null};
+  return T;
+}
+function recFrame(flags){
+  if (!REC) return;
+  REC.frames.push(g.t, cam.yaw, cam.pitch, flags);
+  const alive = new Set();
+  for (const t of g.targets){
+    alive.add(t.id);
+    const T = recTarget(t), hp = t.hp == null ? -1 : t.hp, L = T.last;
+    if (!L || L[0] !== t.p[0] || L[1] !== t.p[1] || L[2] !== t.p[2] || L[3] !== hp){
+      T.s.push(g.t, t.p[0], t.p[1], t.p[2], hp); T.last = [t.p[0], t.p[1], t.p[2], hp];
+    }
+  }
+  for (const id in REC.targets){ const T = REC.targets[id]; if (T.died == null && !alive.has(+id)) T.died = g.t; }
+}
+function recFinish(meta){
+  const targets = Object.values(REC.targets).filter(T => T.s.length).map(T => ({id:T.id, kind:T.kind, r:T.r, bodyR:T.bodyR, headR:T.headR, born:T.born, died:T.died, s:Float64Array.from(T.s)}));
+  return Object.assign(meta, {frames:Float64Array.from(REC.frames), targets, shots:REC.shots, kills:REC.kills});
+}
+
+// ================= ANALYSIS =================
+function tgtIdx(T, t){ const s = T.s, n = s.length / 5; if (t <= s[0]) return 0; let lo = 0, hi = n - 1; while (lo < hi){ const m = (lo + hi + 1) >> 1; if (s[m*5] <= t) lo = m; else hi = m - 1; } return lo; }
+function tgtState(T, t){ const i = tgtIdx(T, t) * 5, s = T.s; return {p:[s[i+1], s[i+2], s[i+3]], hp:s[i+4]}; }
+const aliveAt = (T, t) => T && T.born <= t + 1e-6 && (T.died == null || t < T.died);
+function aimPoint(T, p, drillId){ if (T.kind === 'sphere') return p; return drillId === 'headshot' ? [p[0], p[1] + 1.62, p[2]] : [p[0], p[1] + 0.95, p[2]]; }
+// crosshair offset from a world point, in degrees: x = right of target, y = above target
+function offsetTo(yaw, pitch, pt){
+  let ty = Math.atan2(pt[0], pt[2]) / DEG; const tp = Math.atan2(pt[1], Math.hypot(pt[0], pt[2])) / DEG;
+  ty += 360 * Math.round((yaw - ty) / 360);
+  return [(yaw - ty) * Math.cos(tp*DEG), pitch - tp, ty, tp];
+}
+function aimInfo(T, t, drillId, yaw, pitch){
+  const st = tgtState(T, t), pt = aimPoint(T, st.p, drillId), o = offsetTo(yaw, pitch, pt);
+  const r = T.kind === 'sphere' ? T.r : (drillId === 'headshot' ? T.headR : T.bodyR);
+  return {ox:o[0], oy:o[1], ty:o[2], tp:o[3], angR:Math.asin(Math.min(1, r / lenv(pt))) / DEG};
+}
+// profile sampling: 20 ms steps; flicks 0-600 ms after you start moving, turns 200 ms before to 800 ms after the target turns
+const FP_DT = 0.02, FP_N = 31, TP_T0 = -0.2, TP_N = 51, CHUNK = 10;
+function meanArr(rows){
+  const n = rows[0].length, out = [];
+  for (let k = 0; k < n; k++){ let s = 0, c = 0; for (const r of rows){ const v = r[k]; if (v != null && isFinite(v)){ s += v; c++; } } out.push(c ? s / c : null); }
+  return out;
+}
+const r3 = v => v == null || !isFinite(v) ? null : Math.round(v * 1000) / 1000;
+function packProf(p){ if (!p) return null; const o = {n:p.n, P:p.P.map(r3)}; if (p.V) o.V = p.V.map(r3); if (p.edge != null) o.edge = r3(p.edge); return o; }
+// split a run into 10 s chunks; f(start, end) returns that chunk's numbers
+function makeChunks(rep, f){
+  const out = [], dur = rep.duration || 60;
+  for (let a = 0; a < dur - 1e-6; a += CHUNK){
+    const b = Math.min(dur, a + CHUNK), o = f(a, b), q = {a, b};
+    for (const k in o) q[k] = r3(o[k]);
+    out.push(q);
+  }
+  return out;
+}
+function analyze(rep){
+  const F = rep.frames, n = F.length / 4, TM = {};
+  rep.targets.forEach(T => TM[T.id] = T);
+  return drillById(rep.drill).type === 'click' ? analyzeClick(rep, F, n, TM) : analyzeTrack(rep, F, n, TM);
+}
+
+function analyzeClick(rep, F, n, TM){
+  const id = rep.drill, engs = [];
+  let prevEnd = 0, fi = 0;
+  for (const s of rep.shots.filter(s => s.kill)){
+    const T = TM[s.tid]; if (!T) continue;
+    const t0 = Math.max(prevEnd, T.born), t1 = s.t; prevEnd = s.t;
+    const S = [];
+    while (fi < n && F[fi*4] < t0 - 1e-9) fi++;
+    for (let i = fi; i < n && F[i*4] <= t1; i++) S.push({t:F[i*4], yaw:F[i*4+1], pitch:F[i*4+2]});
+    if (S.length && t1 - S[S.length-1].t < 1e-4) S.pop();
+    S.push({t:t1, yaw:s.yaw, pitch:s.pitch});
+    if (S.length < 4) continue;
+    for (const q of S){ const a = aimInfo(T, q.t, id, q.yaw, q.pitch); q.ox = a.ox; q.oy = a.oy; q.angR = a.angR; }
+    engs.push(engMetrics(S, T.id, t0, t1, rep.shots));
+  }
+  engs.forEach((e, i) => e.i = i + 1);
+  const V = engs.filter(e => !e.small);
+  const side = d => V.filter(e => e.dir === d);
+  const misses = engs.reduce((a, e) => a + e.misses, 0), early = engs.reduce((a, e) => a + e.early, 0);
+  const s = {
+    n:engs.length, react:avg(engs.filter(e => e.react != null), e => e.react), ttk:avg(engs, e => e.ttk),
+    onRate:frac(V, e => e.outcome === 'on'), overRate:frac(V, e => e.overshot), underRate:frac(V, e => e.outcome === 'under'),
+    overDeg:avg(V.filter(e => e.overshot), e => e.overshoot), corr:avg(V, e => e.corr), settle:avg(V, e => e.settle),
+    eff:avg(V, e => e.eff), misses, early,
+    overL:frac(side('left'), e => e.overshot), overR:frac(side('right'), e => e.overshot), nL:side('left').length, nR:side('right').length,
+  };
+  const fl = V.filter(e => e.prof);
+  const prof = fl.length >= 3 ? {n:fl.length, P:meanArr(fl.map(e => e.prof.P)), V:meanArr(fl.map(e => e.prof.V)), edge:avg(fl, e => e.prof.edge)} : null;
+  const chunks = makeChunks(rep, (a, b) => {
+    const E = engs.filter(e => e.t1 >= a && e.t1 < b), EV = E.filter(e => !e.small);
+    return {kills:E.length, over:frac(EV, e => e.overshot), react:avg(E.filter(e => e.react != null), e => e.react), corr:avg(EV, e => e.corr)};
+  });
+  return {kind:'click', engs, summary:s, notes:clickNotes(s), prof:packProf(prof), chunks};
+}
+function engMetrics(S, tid, t0, t1, shots){
+  const m = S.length, angR = S[m-1].angR;
+  const D0 = Math.hypot(S[0].ox, S[0].oy), ax = -S[0].ox / (D0 || 1), ay = -S[0].oy / (D0 || 1);
+  const sp = [], va = [];
+  for (let i = 0; i < m; i++){
+    const a = Math.max(0, i - 2), b = Math.min(m - 1, i + 2), dt = S[b].t - S[a].t;
+    const vx = dt > 0 ? (S[b].ox - S[a].ox) / dt : 0, vy = dt > 0 ? (S[b].oy - S[a].oy) / dt : 0;
+    sp.push(Math.hypot(vx, vy)); va.push(vx*ax + vy*ay);
+  }
+  let react = null; for (let i = 0; i < m; i++) if (sp[i] > 30 && va[i] > 0){ react = S[i].t - t0; break; }
+  let pk = 0; for (let i = 1; i < m; i++) if (sp[i] > sp[pk]) pk = i;
+  let pe = m - 1; for (let i = pk + 1; i < m; i++) if (sp[i] < Math.max(10, 0.15 * sp[pk])){ pe = i; break; }
+  const along = q => q.ox*ax + q.oy*ay;          // -D0 at start, 0 at target center, > 0 once past it
+  let maxAlong = -Infinity; for (const q of S) maxAlong = Math.max(maxAlong, along(q));
+  const endErr = Math.hypot(S[pe].ox, S[pe].oy), endAlong = along(S[pe]);
+  const small = D0 < angR * 1.5;
+  let corr = 0, below = false;
+  for (let i = pe; i < m; i++){ if (sp[i] < 8) below = true; else if (sp[i] > 20 && below){ corr++; below = false; } }
+  let path = 0; for (let i = 1; i < m; i++) path += Math.hypot(S[i].ox - S[i-1].ox, S[i].oy - S[i-1].oy);
+  const ms_ = shots.filter(s => !s.tid && s.t > t0 && s.t < t1);
+  const early = ms_.filter(s => { let k = 0; while (k < m - 1 && S[k].t < s.t) k++; return sp[k] > 40; }).length;
+  // flick shape, lined up at the moment you started moving: progress (0 = start, 1 = target center) and speed in flick lengths per second
+  let prof = null;
+  if (!small && react != null && D0 > 0){
+    const on = t0 + react, P = [], V = []; let j = 0;
+    for (let k = 0; k < FP_N; k++){
+      const tt = on + k * FP_DT;
+      while (j < m - 2 && S[j+1].t < tt) j++;
+      let pos, spd;
+      if (tt >= S[m-1].t){ pos = along(S[m-1]); spd = 0; }
+      else { const a = S[j], b = S[j+1], f = clamp((tt - a.t) / ((b.t - a.t) || 1), 0, 1); pos = along(a) + (along(b) - along(a)) * f; spd = sp[j] + (sp[j+1] - sp[j]) * f; }
+      P.push(1 + pos / D0); V.push(spd / D0);
+    }
+    prof = {P, V, edge:angR / D0};
+  }
+  return {tid, t0, t1, D0, angR, prof, dir:Math.abs(ax) >= Math.abs(ay) ? (ax > 0 ? 'right' : 'left') : (ay > 0 ? 'up' : 'down'),
+    react, ttk:t1 - t0, peak:sp[pk], primaryEnd:S[pe].t, small,
+    outcome:endErr <= angR ? 'on' : endAlong > 0 ? 'over' : 'under',
+    overshoot:Math.max(0, maxAlong), overshot:!small && maxAlong > angR,
+    corr, settle:t1 - S[pe].t, eff:path > 0 ? Math.min(1, D0 / path) : 1, misses:ms_.length, early};
+}
+function clickNotes(s){
+  const N = [];
+  if (s.n < 5) N.push({type:'info', text:'Fewer than 5 kills were recorded, so treat these numbers as rough.'});
+  if (s.overRate != null && s.overRate >= 0.35)
+    N.push({type:'tip', text:`You went past the target on ${pct0(s.overRate)} of flicks (by ${fdeg(s.overDeg)} on average) and had to come back. Slow your hand slightly as you arrive. If it happens on nearly every flick, your sensitivity may be a little high for you.`});
+  if (s.underRate != null && s.underRate >= 0.45)
+    N.push({type:'tip', text:`Your first movement stopped short of the target on ${pct0(s.underRate)} of flicks, so you needed a second push to get there. Commit to a fuller first flick.`});
+  if (s.corr != null && s.corr >= 1.3)
+    N.push({type:'tip', text:`After the main flick you made ${s.corr.toFixed(1)} extra correction movements per kill, costing about ${fms(s.settle)} each time. Aim for one smooth flick plus at most one small adjustment.`});
+  if (s.nL >= 4 && s.nR >= 4 && Math.abs(s.overL - s.overR) >= 0.2){
+    const worse = s.overL > s.overR ? 'left' : 'right';
+    N.push({type:'tip', text:`You overshoot more on flicks to the ${worse} (${pct0(Math.max(s.overL, s.overR))}) than to the ${worse === 'left' ? 'right' : 'left'} (${pct0(Math.min(s.overL, s.overR))}). Practice flicks in that direction more slowly.`});
+  }
+  if (s.early >= 3 && s.early >= 0.4 * s.misses)
+    N.push({type:'tip', text:`${s.early} of your ${s.misses} misses were clicked while the crosshair was still moving fast. Let it settle on the target before you click.`});
+  if (s.eff != null && s.eff < 0.7)
+    N.push({type:'tip', text:`Your mouse path was ${Math.round((1 / s.eff - 1) * 100)}% longer than a straight line to the target on average, so your flicks curve or wobble.`});
+  if (s.onRate != null && s.onRate >= 0.5)
+    N.push({type:'good', text:`${pct0(s.onRate)} of your first movements landed right on the target.`});
+  if (s.react != null) N.push({type:'info', text:`Average time before your hand started moving toward a new target: ${fms(s.react)}.`});
+  if (!N.some(x => x.type === 'tip')) N.unshift({type:'good', text:'No clear movement problems in this run. Try Hard difficulty to push further.'});
+  return N;
+}
+
+function analyzeTrack(rep, F, n, TM){
+  const id = rep.drill, list = rep.targets;
+  const A = [];
+  for (let i = 0; i < n; i++){
+    const t = F[i*4], yaw = F[i*4+1], pitch = F[i*4+2], fl = F[i*4+3];
+    let bestA = null, bestE = Infinity, bestT = null;
+    for (const T of list){ if (!aliveAt(T, t)) continue; const a = aimInfo(T, t, id, yaw, pitch), e = Math.hypot(a.ox, a.oy); if (e < bestE){ bestE = e; bestA = a; bestT = T; } }
+    if (bestA) A.push({t, yaw, pitch, down:!!(fl & 1), on:!!(fl & 2), tid:bestT.id, ...bestA});
+  }
+  const m = A.length;
+  // velocities: target (wx, wy) and crosshair (cx, cy) in deg/s, central difference over +-2 frames on the same target
+  for (let i = 0; i < m; i++){
+    let a = Math.max(0, i - 2), b = Math.min(m - 1, i + 2);
+    while (a < i && A[a].tid !== A[i].tid) a++; while (b > i && A[b].tid !== A[i].tid) b--;
+    const dt = A[b].t - A[a].t, c = Math.cos(A[i].tp * DEG);
+    A[i].wx = dt > 0 ? (A[b].ty - A[a].ty) * c / dt : 0; A[i].wy = dt > 0 ? (A[b].tp - A[a].tp) / dt : 0;
+    A[i].cx = dt > 0 ? (A[b].yaw - A[a].yaw) * Math.cos(A[i].pitch * DEG) / dt : 0; A[i].cy = dt > 0 ? (A[b].pitch - A[a].pitch) / dt : 0;
+  }
+  const downFrac = m ? A.filter(x => x.down).length / m : 0;
+  const use = downFrac >= 0.2 ? A.filter(x => x.down) : A;
+  const lagF = use.filter(x => Math.abs(x.wx) > 8);
+  const lagDeg = avg(lagF, x => Math.sign(x.wx) * x.ox);          // > 0 ahead of target, < 0 behind
+  const lagMs = avg(lagF, x => clamp(Math.sign(x.wx) * x.ox / Math.abs(x.wx), -0.5, 0.5));
+  // horizontal direction changes of the target
+  const revs = []; let lastSign = 0, lastIdx = -1;
+  for (let i = 0; i < m; i++){
+    const w = A[i].wx; if (Math.abs(w) < 6) continue;
+    const sg = Math.sign(w);
+    if (lastSign && sg !== lastSign && A[lastIdx].tid === A[i].tid && A[i].t - A[lastIdx].t < 0.35 && (!revs.length || A[i].t - revs[revs.length-1].t > 0.15)){
+      const r = {t:A[i].t, dir:sg > 0 ? 'right' : 'left', react:null, over:false, overDeg:0, ai:i, sg};
+      // overcorrection = once the crosshair is level with or behind the target in the new direction, it later goes past the far edge
+      let behind = false;
+      for (let k = i; k < m && A[k].t - A[i].t < 0.8; k++){
+        if (A[k].tid !== A[i].tid) break;
+        if (Math.sign(A[k].wx) === -sg && Math.abs(A[k].wx) > 6) break;   // target turned again: stop here
+        if (r.react == null && Math.sign(A[k].cx) === sg && Math.abs(A[k].cx) > Math.max(4, 0.5 * Math.abs(A[k].wx))) r.react = A[k].t - A[i].t;
+        if (sg * A[k].ox <= 0) behind = true;
+        else if (behind){ const ahead = sg * A[k].ox - A[k].angR; if (ahead > r.overDeg) r.overDeg = ahead; }
+      }
+      r.over = r.overDeg > 0;
+      revs.push(r);
+    }
+    lastSign = sg; lastIdx = i;
+  }
+  revs.forEach((r, i) => r.i = i + 1);
+  let cPath = 0, tPath = 0, since = 0;
+  for (let i = 1; i < m; i++){
+    if (A[i].tid !== A[i-1].tid) since = A[i].t;
+    if (A[i].t - since < 0.35) continue;                              // skip the snap onto a new target
+    if (downFrac >= 0.2 && !(A[i].down && A[i-1].down)) continue;
+    if (Math.hypot(A[i].ox, A[i].oy) > 3 * A[i].angR) continue;   // only while actually tracking, not while snapping to a target
+    if (Math.hypot(A[i].wx, A[i].wy) < 8) continue;                 // and only while the target is clearly moving
+    cPath += Math.hypot((A[i].yaw - A[i-1].yaw) * Math.cos(A[i].pitch * DEG), A[i].pitch - A[i-1].pitch);
+    tPath += Math.hypot((A[i].ty - A[i-1].ty) * Math.cos(A[i].tp * DEG), A[i].tp - A[i-1].tp);
+  }
+  const s = {
+    frames:m, firing:downFrac, onPct:frac(use, x => x.on), avgErr:avg(use, x => Math.hypot(x.ox, x.oy)), angR:avg(use, x => x.angR),
+    lagDeg, lagMs, vBias:avg(use, x => x.oy), revN:revs.length, revReact:avg(revs.filter(r => r.react != null), r => r.react),
+    revOverRate:frac(revs, r => r.over), revOverDeg:avg(revs.filter(r => r.over), r => r.overDeg), jitter:tPath > 0.5 ? cPath / tPath : null,
+  };
+  // crosshair position around each direction change, in target radii: + = ahead of the target in its new direction, - = behind
+  const RP_ = revs.map(r => {
+    const out = []; let k = r.ai; const tid = A[r.ai].tid;
+    while (k > 0 && A[k].t > r.t + TP_T0) k--;
+    for (let b = 0; b < TP_N; b++){
+      const tt = r.t + TP_T0 + b * FP_DT;
+      while (k < m - 1 && A[k+1].t <= tt) k++;
+      const q = A[k];
+      out.push(q && q.tid === tid && Math.abs(q.t - tt) < 0.05 && q.angR > 0 ? r.sg * q.ox / q.angR : NaN);
+    }
+    return out;
+  });
+  const prof = RP_.length >= 3 ? {n:RP_.length, P:meanArr(RP_)} : null;
+  const chunks = makeChunks(rep, (a, b) => {
+    const U = use.filter(x => x.t >= a && x.t < b), L = U.filter(x => Math.abs(x.wx) > 8);
+    return {on:frac(U, x => x.on), lag:avg(L, x => clamp(Math.sign(x.wx) * x.ox / Math.abs(x.wx), -0.5, 0.5)), err:avg(U, x => Math.hypot(x.ox, x.oy) / x.angR)};
+  });
+  return {kind:'track', revs, summary:s, notes:trackNotes(s), prof:packProf(prof), chunks};
+}
+function trackNotes(s){
+  const N = [];
+  if (s.firing < 0.2) N.push({type:'info', text:'You held fire for less than 20% of the run, so this analysis uses all of your movement.'});
+  if (s.lagDeg != null && s.angR != null){
+    if (s.lagDeg < -0.5 * s.angR)
+      N.push({type:'tip', text:`On average your crosshair trailed ${fdeg(-s.lagDeg)} behind the target (about ${fms(-s.lagMs)}). Match the target's speed earlier, and lead it slightly when it is moving steadily.`});
+    else if (s.lagDeg > 0.5 * s.angR)
+      N.push({type:'tip', text:`On average you ran ${fdeg(s.lagDeg)} ahead of the target. Ease off a little and let the target come to your crosshair.`});
+    else N.push({type:'good', text:'You kept pace with the target: on average you were neither behind nor ahead.'});
+  }
+  if (s.revReact != null && s.revN >= 3){
+    if (s.revReact > 0.22) N.push({type:'tip', text:`When the target changed direction, it took you ${fms(s.revReact)} to start following it. Watch the target, not the crosshair, so you see the change sooner.`});
+    else N.push({type:'good', text:`You reacted to direction changes in ${fms(s.revReact)} on average.`});
+  }
+  if (s.revOverRate != null && s.revN >= 3 && s.revOverRate >= 0.35)
+    N.push({type:'tip', text:`After ${pct0(s.revOverRate)} of direction changes you overcorrected and went past the target (by ${fdeg(s.revOverDeg)} on average). Reverse with a smaller, smoother movement.`});
+  if (s.jitter != null && s.jitter >= 1.35)
+    N.push({type:'tip', text:`Your crosshair moved ${s.jitter.toFixed(2)}× as far as the target did, which means lots of small back-and-forth corrections. Smoother arm movement will keep you on longer.`});
+  if (s.vBias != null && s.angR != null && Math.abs(s.vBias) > 0.6 * s.angR)
+    N.push({type:'tip', text:`Your crosshair sat ${fdeg(Math.abs(s.vBias))} ${s.vBias > 0 ? 'above' : 'below'} the target's center on average. Keep it at center height.`});
+  if (!N.some(x => x.type === 'tip')) N.unshift({type:'good', text:'No clear tracking problems in this run. Try Hard difficulty to push further.'});
+  return N;
+}
+function insightLine(an){
+  if (!an) return '–';
+  if (an.kind === 'click' || an.overRate !== undefined){
+    const s = an.summary || an;
+    return `Overshoot ${pct0(s.overRate)} · short ${pct0(s.underRate)} · ${s.corr == null ? '–' : s.corr.toFixed(1)} fixes/kill`;
+  }
+  const s = an.summary || an;
+  const lag = s.lagMs == null ? '–' : (s.lagMs < 0 ? `${Math.round(-s.lagMs*1000)} ms behind` : `${Math.round(s.lagMs*1000)} ms ahead`);
+  return `${lag} · turn react ${fms(s.revReact)} · jitter ${s.jitter == null ? '–' : s.jitter.toFixed(2) + '×'}`;
+}
+const packAn = an => Object.assign({kind:an.kind}, an.summary, {prof:an.prof || null, chunks:an.chunks || null});
+const notesHTML = N => N.map(x => `<div class="cnote ${x.type}">${x.text}</div>`).join('');
+
+// ================= COACHING =================
+// Each metric reads one number from a run's saved analysis (rec.an). Lower is better for all of them.
+// goal = where you want to be, warn = where it becomes today's focus.
+const METRICS = [
+  {k:'overRate', kind:'click', name:'Overshoot', title:'Overshooting flicks', goal:0.25, warn:0.35, fmt:'pct', drills:['wide', 'grid'],
+   get:a => a.n >= 5 ? a.overRate : null,
+   why:v => `you went past the target on ${pct0(v)} of flicks`, goalTxt:'under 25%',
+   cue:'Slow your hand as you arrive. Landing a little short is fine.'},
+  {k:'underRate', kind:'click', name:'Stopping short', title:'Stopping short of targets', goal:0.35, warn:0.45, fmt:'pct', drills:['wide', 'grid'],
+   get:a => a.n >= 5 ? a.underRate : null,
+   why:v => `your first movement stopped short on ${pct0(v)} of flicks`, goalTxt:'under 35%',
+   cue:'Commit to one full flick. Don\'t stop halfway and push again.'},
+  {k:'corr', kind:'click', name:'Corrections per kill', title:'Too many small corrections', goal:1.0, warn:1.3, fmt:'x1', drills:['micro', 'grid'],
+   get:a => a.n >= 5 ? a.corr : null,
+   why:v => `you made ${v.toFixed(1)} extra correction movements per kill`, goalTxt:'1.0 or fewer',
+   cue:'One smooth flick, at most one small fix, then click.'},
+  {k:'react', kind:'click', name:'Reaction time', title:'Slow to start moving', goal:0.24, warn:0.30, fmt:'ms', drills:['grid', 'headshot'],
+   get:a => a.n >= 5 ? a.react : null,
+   why:v => `your hand took ${fms(v)} on average to start moving toward a new target`, goalTxt:'under 240 ms',
+   cue:'Move the moment a target appears. Don\'t wait to read it.'},
+  {k:'side', kind:'click', name:'Left/right overshoot gap', title:'Overshooting to one side', goal:0.10, warn:0.20, fmt:'gap', drills:['wide'],
+   get:a => a.nL >= 3 && a.nR >= 3 && a.overL != null && a.overR != null ? a.overL - a.overR : null, mag:v => Math.abs(v),
+   why:v => `you overshoot ${Math.round(Math.abs(v) * 100)} points more often on flicks to the ${v > 0 ? 'left' : 'right'}`, goalTxt:'under 10 points',
+   cue:v => `Flicks to the ${v > 0 ? 'left' : 'right'}: brake earlier than feels natural.`},
+  {k:'lag', kind:'track', name:'Tracking lag', title:'Trailing behind moving targets', goal:0.03, warn:0.06, fmt:'lag', drills:['strafe', 'air'],
+   get:a => a.lagMs == null ? null : -a.lagMs,
+   why:v => `your crosshair trailed about ${fms(v)} behind moving targets`, goalTxt:'under 30 ms',
+   cue:'Match the target\'s speed early, and lead it slightly when it moves steadily.'},
+  {k:'revReact', kind:'track', name:'Turn reaction', title:'Slow to follow direction changes', goal:0.18, warn:0.22, fmt:'ms', drills:['dash', 'strafe'],
+   get:a => a.revN >= 3 ? a.revReact : null,
+   why:v => `it took you ${fms(v)} to follow a target that changed direction`, goalTxt:'under 180 ms',
+   cue:'Watch the target, not your crosshair, so you see it turn sooner.'},
+  {k:'revOverRate', kind:'track', name:'Overcorrecting turns', title:'Overcorrecting when targets turn', goal:0.25, warn:0.35, fmt:'pct', drills:['strafe', 'dash'],
+   get:a => a.revN >= 3 ? a.revOverRate : null,
+   why:v => `after ${pct0(v)} of direction changes you swung past the target`, goalTxt:'under 25%',
+   cue:'When the target turns, reverse with a smaller, smoother motion.'},
+  {k:'jitter', kind:'track', name:'Jitter', title:'Shaky tracking', goal:1.2, warn:1.35, fmt:'x', drills:['strafe', 'air'],
+   get:a => a.jitter,
+   why:v => `your crosshair moved ${v.toFixed(2)}× as far as the target, from lots of small back-and-forth fixes`, goalTxt:'under 1.20×',
+   cue:'Smooth arm movement. Fewer, smaller corrections.'},
+];
+const metricByK = k => METRICS.find(m => m.k === k);
+const mMag = (m, v) => m.mag ? m.mag(v) : v;
+const mCue = (m, v) => typeof m.cue === 'function' ? m.cue(v) : m.cue;
+function fmtM(m, v){
+  if (v == null || !isFinite(v)) return '–';
+  switch (m.fmt){
+    case 'pct': return pct0(v);
+    case 'ms': return fms(v);
+    case 'x': return v.toFixed(2) + '×';
+    case 'x1': return v.toFixed(1);
+    case 'gap': return Math.round(Math.abs(v) * 100) + ' pts';
+    case 'lag': return v >= 0 ? `${Math.round(v * 1000)} ms behind` : `${Math.round(-v * 1000)} ms ahead`;
+  }
+  return String(v);
+}
+// one number per run that has this metric
+function metricRuns(m, list = HISTORY){
+  const out = [];
+  for (const r of list){
+    if (!r.an || drillById(r.drill).type !== m.kind) continue;
+    const v = m.get(r.an); if (v != null && isFinite(v)) out.push({date:r.date, drill:r.drill, v});
+  }
+  return out;
+}
+// your current level on every metric, from up to the last 8 runs in the past 21 days
+function assess(list){
+  const since = Date.now() - 21 * 864e5, out = [];
+  for (const m of METRICS){
+    const runs = metricRuns(m, list).filter(x => new Date(x.date).getTime() >= since).slice(-8);
+    if (runs.length < 3) continue;
+    const v = avg(runs, x => x.v), mag = mMag(m, v);
+    out.push({m, v, n:runs.length, sev:(mag - m.goal) / (m.warn - m.goal)});
+  }
+  return out.sort((a, b) => b.sev - a.sev);
+}
+const PLAN_KEY = 'dlat.plan';
+function buildPlan(){
+  const today = dayKey(new Date());
+  const before = HISTORY.filter(r => dayKey(r.date) < today);
+  // judge on runs before today so the plan doesn't shift while you play; fall back to everything for brand new users
+  let A = assess(before); if (!A.length) A = assess(HISTORY);
+  const plan = {day:today, mode:'standard', focus:[], items:ROUTINE.map(id => ({id, role:'all'}))};
+  if (!A.length){ plan.mode = 'nodata'; return plan; }
+  const bad = A.filter(a => a.sev >= 1);
+  let focus = bad.slice(0, 1);
+  // the second focus must train different drills, so a day isn't spent on two versions of the same habit
+  const second = bad.find(a => a !== bad[0] && !a.m.drills.some(id => bad[0].m.drills.includes(id)));
+  if (second) focus.push(second);
+  if (!focus.length){ const top = A.find(a => a.sev > 0.4); if (top){ focus = [top]; plan.mode = 'polish'; } else { plan.mode = 'clean'; return plan; } }
+  else plan.mode = 'focus';
+  plan.focus = focus.map(a => ({k:a.m.k, v:a.v, n:a.n}));
+  const used = new Set(focus.flatMap(a => a.m.drills));
+  const pick = (type, excl) => ROUTINE.find(id => drillById(id).type === type && !used.has(id) && !excl.includes(id));
+  const items = [];
+  const w1 = pick('click', []), w2 = pick('track', []);
+  if (w1) items.push({id:w1, role:'warm'}); if (w2) items.push({id:w2, role:'warm'});
+  const [fa, fb] = focus.map(a => a.m);
+  if (fb) items.push({id:fa.drills[0], role:'focus', k:fa.k}, {id:fa.drills[1] || fa.drills[0], role:'focus', k:fa.k},
+                     {id:fb.drills[0], role:'focus', k:fb.k}, {id:fb.drills[1] || fb.drills[0], role:'focus', k:fb.k});
+  else items.push({id:fa.drills[0], role:'focus', k:fa.k}, {id:fa.drills[1] || fa.drills[0], role:'focus', k:fa.k}, {id:fa.drills[0], role:'focus', k:fa.k});
+  // keep the other skills ticking over
+  const other = fa.kind === 'click' ? 'track' : 'click';
+  const taken = items.map(i => i.id);
+  for (const id of ROUTINE){
+    if (items.length >= 7) break;
+    if (!taken.includes(id) && !used.has(id) && drillById(id).type === other){ items.push({id, role:'keep'}); taken.push(id); }
+  }
+  items.push({id:fa.drills[0], role:'check', k:fa.k});
+  plan.items = items;
+  return plan;
+}
+function todaysPlan(){
+  const today = dayKey(new Date());
+  let p = null; try { p = JSON.parse(localStorage.getItem(PLAN_KEY) || 'null'); } catch(e){}
+  // keep a targeted plan fixed for the whole day; rebuild a standard one in case there is now enough data
+  if (p && p.day === today && (p.mode === 'focus' || p.mode === 'polish')) return p;
+  p = buildPlan(); localStorage.setItem(PLAN_KEY, JSON.stringify(p));
+  return p;
+}
+const ROLE_LBL = {warm:'Warm-up', focus:'Focus', keep:'Keep sharp', check:'Check', all:''};
+// the focus metric for the drill that is running now, if any
+function currentFocus(){
+  if (!routine || !routine.plan) return null;
+  const it = routine.plan.items[routine.idx];
+  if (!it || !it.k) return null;
+  const m = metricByK(it.k), f = routine.plan.focus.find(x => x.k === it.k);
+  return {m, it, base:f ? f.v : null};
+}
+function renderPlanCard(){
+  const p = todaysPlan(), today = dayKey(new Date());
+  const doneToday = new Set(HISTORY.filter(r => dayKey(r.date) === today).map(r => r.drill));
+  const mins = Math.round(p.items.length * (S.duration + 12) / 60);
+  const doneR = ROUTINES.some(d => dayKey(d) === today);
+  const head = p.mode === 'focus' || p.mode === 'polish'
+    ? 'Today\'s plan: ' + p.focus.map(f => metricByK(f.k).title.toLowerCase()).join(' + ')
+    : 'Daily routine';
+  document.getElementById('plantitle').textContent = head.charAt(0).toUpperCase() + head.slice(1);
+  document.getElementById('routinesub').textContent = `${p.items.length} drills · about ${mins} min · streak ${streak()} day${streak() === 1 ? '' : 's'}` + (doneR ? ' · done today ✓' : '');
+  let why = '';
+  if (p.mode === 'focus' || p.mode === 'polish'){
+    why = p.focus.map(f => {
+      const m = metricByK(f.k);
+      return `<div class="cnote tip"><b>${m.title}.</b> Over your last ${f.n} runs ${m.why(f.v)} (goal: ${m.goalTxt}). Extra ${[...new Set(m.drills)].map(id => drillById(id).name).join(' and ')} today.<br><span style="color:var(--accent)">Cue:</span> ${mCue(m, f.v)}</div>`;
+    }).join('');
+    if (p.mode === 'polish') why += '<div class="note">Nothing is clearly off, so today polishes your weakest area. Try Hard difficulty to push further.</div>';
+    why += '<div class="note">The last drill repeats the main focus drill, and the summary at the end compares today against your recent level.</div>';
+  } else if (p.mode === 'nodata') why = '<div class="note">Play the routine a few times and this plan will start targeting your weakest movement habits.</div>';
+  else why = '<div class="note">No clear movement problems in your recent runs, so today is the full routine. Try Hard difficulty to push further.</div>';
+  document.getElementById('planwhy').innerHTML = why;
+  document.getElementById('routinesteps').innerHTML = p.items.map((it, i) =>
+    `<span class="step ${doneToday.has(it.id) ? 'done' : ''} ${it.role}">${i + 1}. ${drillById(it.id).name}${ROLE_LBL[it.role] ? ` <i>${ROLE_LBL[it.role]}</i>` : ''}</span>`).join('');
+  document.getElementById('stdroutine').style.display = p.mode === 'focus' || p.mode === 'polish' ? '' : 'none';
+}
+// "Focus check" at the end of a planned routine
+function focusCheckHTML(rt){
+  if (!rt.plan || !rt.plan.focus.length) return '';
+  const rows = rt.plan.focus.map(f => {
+    const m = metricByK(f.k);
+    const vals = rt.results.filter(x => x.an && drillById(x.id).type === m.kind).map(x => m.get(x.an)).filter(v => v != null && isFinite(v));
+    if (!vals.length) return `<div class="cnote info"><b>${m.name}:</b> not enough data in today's runs to measure.</div>`;
+    const today = avg(vals), b = mMag(m, f.v), t = mMag(m, today), better = t < b;
+    const close = Math.abs(t - b) < 0.08 * (m.warn - m.goal) + 1e-9;
+    const cls = close ? 'info' : better ? 'good' : 'tip';
+    const verdict = close ? 'about the same as' : better ? 'better than' : 'worse than';
+    const goalHit = t <= m.goal ? ' You hit the goal.' : '';
+    return `<div class="cnote ${cls}"><b>${m.name}:</b> ${fmtM(m, today)} today, ${verdict} your recent ${fmtM(m, f.v)} (goal: ${m.goalTxt}).${goalHit}</div>`;
+  }).join('');
+  return `<h4 style="margin:4px 0 6px;text-align:left">Focus check</h4>${rows}`;
+}
+
+// ---------- technique trends ----------
+function trendChart(m, pts){
+  // pts: [{day, v}] daily averages, oldest first; one series, so no legend; the dashed line is the goal
+  const w = 300, h = 110, pl = 8, pr = 8, pt = 10, pb = 18;
+  const vals = pts.map(p => p.v).concat([m.goal]);
+  let mn = Math.min(...vals), mx = Math.max(...vals); if (mx - mn < 1e-9){ mx += 0.5; mn -= 0.5; }
+  const pad = (mx - mn) * 0.12; mn -= pad; mx += pad;
+  const t0 = new Date(pts[0].day).getTime(), t1 = Math.max(t0 + 864e5, new Date(pts[pts.length - 1].day).getTime());
+  const X = d => pl + (new Date(d).getTime() - t0) / (t1 - t0) * (w - pl - pr);
+  const Y = v => pt + (1 - (v - mn) / (mx - mn)) * (h - pt - pb);
+  const gy = Y(m.goal).toFixed(1);
+  const line = pts.length > 1 ? `<polyline points="${pts.map(p => X(p.day).toFixed(1) + ',' + Y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="#f0a83a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : '';
+  const dfmt = d => new Date(d + 'T00:00').toLocaleDateString([], {month:'short', day:'numeric'});
+  const dots = pts.map(p => `<g class="tp"><circle cx="${X(p.day).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4" fill="#f0a83a" stroke="#14171c" stroke-width="2"/><circle cx="${X(p.day).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="10" fill="transparent"><title>${dfmt(p.day)}: ${fmtM(m, p.raw)} (${p.n} run${p.n === 1 ? '' : 's'})</title></circle></g>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;max-width:${w}px">
+    <line x1="${pl}" x2="${w - pr}" y1="${gy}" y2="${gy}" stroke="#6be08a" stroke-width="1" stroke-dasharray="4 4" opacity=".7"/>
+    <text x="${w - pr}" y="${(+gy - 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#9aa0aa">goal</text>
+    ${line}${dots}
+    <text x="${pl}" y="${h - 4}" font-size="10" fill="#9aa0aa">${dfmt(pts[0].day)}</text>
+    <text x="${w - pr}" y="${h - 4}" font-size="10" fill="#9aa0aa" text-anchor="end">${dfmt(pts[pts.length - 1].day)}</text>
+  </svg>`;
+}
+function renderTrends(){
+  const since = Date.now() - 30 * 864e5, now = Date.now(), tiles = [];
+  for (const m of METRICS){
+    const runs = metricRuns(m).filter(x => new Date(x.date).getTime() >= since);
+    if (!runs.length) continue;
+    const byDay = new Map();
+    for (const r of runs){ const d = dayKey(r.date); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(r.v); }
+    const pts = [...byDay.entries()].sort().map(([day, vs]) => { const raw = avg(vs); return {day, raw, v:mMag(m, raw), n:vs.length}; });
+    const last7 = runs.filter(x => now - new Date(x.date).getTime() < 7 * 864e5), prev7 = runs.filter(x => { const a = now - new Date(x.date).getTime(); return a >= 7 * 864e5 && a < 14 * 864e5; });
+    const cur = last7.length ? avg(last7, x => x.v) : avg(runs.slice(-5), x => x.v);
+    let delta = '<span class="note">Not enough runs last week to compare</span>';
+    if (last7.length && prev7.length){
+      const a = mMag(m, cur), b = mMag(m, avg(prev7, x => x.v)), same = Math.abs(a - b) < 0.08 * (m.warn - m.goal);
+      delta = same ? '<span class="note">≈ about the same as the week before</span>'
+        : a < b ? `<span class="up">▼ better than the week before (${fmtM(m, avg(prev7, x => x.v))})</span>`
+                : `<span class="down">▲ worse than the week before (${fmtM(m, avg(prev7, x => x.v))})</span>`;
+    }
+    const status = mMag(m, cur) <= m.goal ? '<span class="tag on">at goal</span>' : mMag(m, cur) >= m.warn ? '<span class="tag over">needs work</span>' : '<span class="tag">close</span>';
+    tiles.push(`<div class="trend"><div class="th"><b>${m.name}</b>${status}</div>
+      <div class="tv">${fmtM(m, cur)}</div><div class="tl">${last7.length ? 'last 7 days' : 'recent runs'} · goal ${m.goalTxt} · ${m.kind === 'click' ? 'click drills' : 'tracking drills'}</div>
+      <div class="td">${delta}</div>${trendChart(m, pts)}</div>`);
+  }
+  document.getElementById('trendgrid').innerHTML = tiles.length ? tiles.join('')
+    : '<div class="note">Play a few drills and your movement habits will be charted here.</div>';
+}
+
+// ---------- canvas / game ----------
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const gameEl = document.getElementById('game');
+let W = 0, H = 0, dpr = 1;
+function resize(){ dpr = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W*dpr; cv.height = H*dpr; }
+addEventListener('resize', resize); resize();
+
+let state = 'menu', drill = null, routine = null, locked = false, rawActive = false, mouseDown = false, skipMoves = 0, resultsAt = 0, lastResult = null, lastRep = null;
+const dur = () => drill.sandbox ? Infinity : S.duration;
+
+function newGame(){
+  g = {t:0, countdown:3, targets:[], hitmark:null, tick:0, streak:0, frameNow:0,
+       stats:{shots:0, hits:0, head:0, body:0, kills:0, onTime:0, heldTime:0, bestStreak:0, ttk:[]}};
+  cam.yaw = 0; cam.pitch = 0; combo = 0;
+  drill.setup(g);
+  recStart();
+}
+function startDrill(id){
+  drill = drillById(id); newGame();
+  state = 'countdown'; mouseDown = false;
+  hideOverlays(); show('game'); gameEl.classList.remove('replay');
+  if (!locked) lockPointer();
+}
+// hit marker: tick (tracking) < hit < crit < kill; a weaker one never cuts a stronger one short
+const HM = {tick:{dur:0.11, rank:0}, hit:{dur:0.2, rank:1}, crit:{dur:0.26, rank:2}, kill:{dur:0.32, rank:3}};
+function hitmark(kind){
+  const cur = g.hitmark;
+  if (cur && HM[cur.kind].rank > HM[kind].rank && cur.t > cur.dur * 0.35) return;
+  g.hitmark = {kind, t:HM[kind].dur, dur:HM[kind].dur};
+}
+
+// The Claude app's preview pane blocks mouse lock. Detect it by its browser name: Chrome's own permission check
+// wrongly says "blocked" for pages opened from a file, where locking works fine.
+const lockBlocked = () => /\bClaude\//.test(navigator.userAgent);
+const BLOCKED_MSG = 'This window does not allow mouse lock (the Claude app\'s preview pane blocks it). Open the page in Chrome or Edge instead.';
+async function lockPointer(){
+  let lastErr = null;
+  if (S.raw){
+    try { const p = cv.requestPointerLock({unadjustedMovement:true}); if (p && p.then) await p; rawActive = !!p; return; }
+    catch(e){ lastErr = e; }   // raw input refused: fall back to a normal lock
+  }
+  try { const p = cv.requestPointerLock(); if (p && p.then) await p; rawActive = false; return; }
+  catch(e){ lastErr = e; }
+  if (state === 'countdown' || state === 'running' || state === 'paused')
+    pause(lockBlocked() ? BLOCKED_MSG : `Could not lock the mouse (${lastErr ? lastErr.name : 'unknown error'}). If you just pressed Esc, wait a second, then click Resume.`);
+}
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === cv; skipMoves = 1; mouseDown = false;
+  if (locked){ if (state === 'paused'){ state = 'countdown'; g.countdown = Math.max(g.countdown, 1); } document.getElementById('ov-pause').classList.remove('on'); }
+  else if (state === 'countdown' || state === 'running') pause();
+});
+function pause(msg){
+  if (state !== 'results' && state !== 'routineDone') state = 'paused';
+  document.getElementById('pausetitle').textContent = drill.sandbox ? 'Sandbox' : 'Paused';
+  document.getElementById('pausemsg').textContent = msg || 'Click Resume to lock the mouse and keep going.';
+  document.getElementById('ov-pause').classList.add('on');
+}
+
+document.addEventListener('mousemove', e => {
+  if (!locked) return;
+  if (skipMoves > 0){ skipMoves--; return; }
+  const k = S.sens * YAW;
+  cam.yaw += e.movementX * k;
+  cam.pitch = clamp(cam.pitch - e.movementY * k * (S.invertY ? -1 : 1), -89, 89);
+});
+cv.addEventListener('mousedown', e => {
+  if (e.button !== 0 || state === 'replay') return;
+  if (!locked){ if (state !== 'menu') lockPointer(); return; }
+  if (state === 'results'){ if (performance.now() - resultsAt > 1000) primary(); return; }
+  mouseDown = true;
+  if (state === 'running' && drill.type === 'click'){
+    g.stats.shots++;
+    const hit = castRay();
+    drill.fire(g, hit);
+    if (!hit) sMiss();
+    if (REC){
+      const tShot = g.t + clamp((performance.now() - g.frameNow) / 1000, 0, 0.05);
+      const kill = !!(hit && !g.targets.includes(hit.t));
+      REC.shots.push({t:tShot, yaw:cam.yaw, pitch:cam.pitch, tid:hit ? hit.t.id : 0, part:hit ? hit.part : '', kill});
+      if (kill && REC.targets[hit.t.id]) REC.targets[hit.t.id].died = tShot;
+    }
+  }
+});
+addEventListener('mouseup', e => { if (e.button === 0) mouseDown = false; });
+addEventListener('keydown', e => {
+  if (state === 'replay'){ rpKey(e); return; }
+  if (state === 'results'){
+    if (e.code === 'Space' || e.code === 'Enter'){ e.preventDefault(); primary(); }
+    else if (e.code === 'KeyR') startDrill(drill.id);
+    else if (e.code === 'KeyV') watchLast();
+  } else if ((state === 'running' || state === 'countdown') && e.code === 'KeyR'){ newGame(); state = 'countdown'; }
+});
+
+function endDrill(){
+  const r = drill.result(g.stats, S.duration);
+  const prevBest = best(drill.id), prevAvg = avgLast(drill.id, 7);
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const date = new Date().toISOString();
+  let rep = null, an = null;
+  if (REC){
+    rep = recFinish({id, drill:drill.id, date, score:r.score, difficulty:S.difficulty, duration:S.duration, sens:S.sens, dpi:S.dpi, fov:S.fov, fovMode:S.fovMode});
+    try { an = analyze(rep); } catch(err){ console.error(err); }
+    REC = null;
+  }
+  const rec = {id, drill:drill.id, date, score:r.score, acc:r.acc, difficulty:S.difficulty, duration:S.duration, sens:S.sens,
+               replay:!!rep, an:an ? packAn(an) : null};
+  HISTORY.push(rec); saveHistory();
+  if (rep){
+    lastRep = {rep, an};
+    RDB.put(rep).then(pruneReplays).catch(err => { console.error(err); rec.replay = false; saveHistory(); });
+  }
+  lastResult = {r, prevBest, rec};
+  const foc = currentFocus();
+  if (routine) routine.results.push({id:drill.id, score:r.score, avg:prevAvg, an:rec.an});
+  state = 'results'; resultsAt = performance.now();
+  // results UI
+  const last = routine && routine.idx === routine.list.length - 1;
+  document.getElementById('res-step').textContent = routine ? `Daily routine · ${routine.idx + 1} / ${routine.list.length}` : drill.cat;
+  document.getElementById('res-name').textContent = drill.name;
+  document.getElementById('res-score').textContent = fmtScore(drill.id, r.score);
+  const pb = document.getElementById('res-pb');
+  if (prevBest == null){ pb.textContent = 'First run at this difficulty and length'; pb.className = 'pb'; }
+  else if (r.score > prevBest){ pb.textContent = `New personal best! (was ${fmtScore(drill.id, prevBest)})`; pb.className = 'pb new'; }
+  else { pb.textContent = `Personal best: ${fmtScore(drill.id, prevBest)}`; pb.className = 'pb'; }
+  document.getElementById('res-lines').innerHTML = r.lines.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+  let focHTML = '';
+  if (foc && rec.an && drillById(drill.id).type === foc.m.kind){
+    const v = foc.m.get(rec.an), m = foc.m;
+    if (v != null && isFinite(v)){
+      const better = mMag(m, v) < mMag(m, foc.base);
+      focHTML = `<div class="cnote ${mMag(m, v) <= m.goal ? 'good' : better ? 'info' : 'tip'}"><b>Focus · ${m.name}:</b> ${fmtM(m, v)} this run. Your recent level is ${fmtM(m, foc.base)}, goal ${m.goalTxt}.</div>`;
+    }
+  }
+  document.getElementById('res-notes').innerHTML = focHTML + (an ? notesHTML(an.notes.filter(x => x.type !== 'info').slice(0, focHTML ? 1 : 2)) : '');
+  const lbl = routine ? (last ? 'Finish routine' : 'Next: ' + drillById(routine.list[routine.idx + 1]).name) : 'Play again';
+  document.getElementById('res-next').textContent = lbl;
+  document.getElementById('res-spacelbl').textContent = lbl.toLowerCase();
+  document.getElementById('res-replay').style.display = rep ? '' : 'none';
+  document.getElementById('ov-results').classList.add('on');
+  if (r.score > (prevBest ?? -1)) setTimeout(sBest, 120);
+}
+async function pruneReplays(){
+  const withRep = HISTORY.filter(r => r.replay && !r.pinned);
+  while (withRep.length > KEEP_REPLAYS){ const r = withRep.shift(); r.replay = false; try { await RDB.del(r.id); } catch(e){} }
+  saveHistory();
+}
+function primary(){
+  if (routine){
+    if (routine.idx < routine.list.length - 1){ routine.idx++; startDrill(routine.list[routine.idx]); }
+    else finishRoutine();
+  } else startDrill(drill.id);
+}
+function finishRoutine(){
+  ROUTINES.push(new Date().toISOString()); saveRoutines();
+  state = 'routineDone'; hideOverlays();
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('rd-sub').textContent = `Streak: ${streak()} day${streak() === 1 ? '' : 's'} · ${ROUTINES.length} routine${ROUTINES.length === 1 ? '' : 's'} completed`;
+  document.getElementById('rd-body').innerHTML = routine.results.map(x => {
+    const diff = x.avg == null ? '' : x.score - x.avg;
+    const cls = diff === '' ? '' : diff >= 0 ? 'up' : 'down';
+    const dtxt = diff === '' ? '–' : (diff >= 0 ? '+' : '') + (isPctDrill(x.id) ? diff.toFixed(1) + '%' : Math.round(diff));
+    return `<tr><td>${drillById(x.id).name}</td><td><b>${fmtScore(x.id, x.score)}</b></td><td class="${cls}">${dtxt}</td><td>${fmtScore(x.id, best(x.id))}</td></tr>`;
+  }).join('');
+  document.getElementById('rd-focus').innerHTML = focusCheckHTML(routine);
+  document.getElementById('ov-routine').classList.add('on');
+  routine = null;
+}
+function toMenu(){
+  state = 'menu'; routine = null; hideOverlays(); RP = null;
+  gameEl.classList.remove('replay');
+  if (document.pointerLockElement) document.exitPointerLock();
+  show('menu'); renderMenu();
+}
+function hideOverlays(){ document.querySelectorAll('.overlay').forEach(o => o.classList.remove('on')); }
+function show(which){ document.getElementById('menu').style.display = which === 'menu' ? 'block' : 'none'; gameEl.style.display = which === 'game' ? 'block' : 'none'; }
+
+document.getElementById('resume').onclick = () => lockPointer();
+document.getElementById('restart').onclick = () => { document.getElementById('ov-pause').classList.remove('on'); newGame(); state = 'paused'; lockPointer(); };
+document.getElementById('quit').onclick = toMenu;
+document.getElementById('res-next').onclick = primary;
+document.getElementById('res-retry').onclick = () => startDrill(drill.id);
+document.getElementById('res-replay').onclick = () => watchLast();
+document.getElementById('res-menu').onclick = toMenu;
+document.getElementById('rd-menu').onclick = toMenu;
+
+// ---------- main loop ----------
+let lastT = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (state === 'replay' && RP){ rpUpdate(now, (now - (RP.lastNow || now)) / 1000); RP.lastNow = now; renderReplay(); }
+  else if (state !== 'menu' && g){
+    if (state === 'countdown' && locked){ g.countdown -= dt; if (g.countdown <= 0){ state = 'running'; g.frameNow = now; } }
+    else if (state === 'running' && locked){
+      g.t += dt; g.frameNow = now;
+      if (drill.update) drill.update(g, dt);
+      const hit = castRay();
+      if (drill.type === 'track'){
+        const st = g.stats;
+        if (mouseDown) st.heldTime += dt;
+        if (mouseDown && hit){
+          st.onTime += dt; hit.t.lit = 0.06; g.streak += dt; st.bestStreak = Math.max(st.bestStreak, g.streak);
+          g.dry = 0;
+          g.tick -= dt; if (g.tick <= 0){ g.tick = 0.1; sTick(g.streak); hitmark('tick'); }
+          if (drill.onTrack){
+            drill.onTrack(g, hit, dt);
+            if (REC && !g.targets.includes(hit.t)) REC.kills.push({t:g.t, tid:hit.t.id});
+          }
+        } else {
+          g.streak = 0; g.tick = 0;
+          if (mouseDown){ g.dry = (g.dry || 0) - dt; if (g.dry <= 0){ g.dry = 0.1; sDry(); } }
+        }
+      }
+      recFrame((mouseDown ? 1 : 0) | (hit ? 2 : 0));
+      if (g.t >= dur()) endDrill();
+    }
+    for (const t of g.targets) t.lit = Math.max(0, t.lit - dt);
+    if (g.hitmark){ g.hitmark.t -= dt; if (g.hitmark.t <= 0) g.hitmark = null; }
+    render();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- rendering ----------
+const ROOM = (() => {
+  const L = [], R = 50, TOP = 18;
+  for (let i = -R; i <= R; i += 5){ L.push([[i, FLOOR, -R], [i, FLOOR, R]]); L.push([[-R, FLOOR, i], [R, FLOOR, i]]); }
+  for (let i = -R; i <= R; i += 5){
+    for (const [a, b] of [[[i, FLOOR, R], [i, TOP, R]], [[i, FLOOR, -R], [i, TOP, -R]], [[R, FLOOR, i], [R, TOP, i]], [[-R, FLOOR, i], [-R, TOP, i]]]) L.push([a, b]);
+  }
+  for (let y = FLOOR + 5; y <= TOP; y += 5){
+    L.push([[-R, y, R], [R, y, R]], [[-R, y, -R], [R, y, -R]], [[R, y, -R], [R, y, R]], [[-R, y, -R], [-R, y, R]]);
+  }
+  return L;
+})();
+function drawLine3(a, b){
+  let A = toCam(a), B = toCam(b); const N = 0.05;
+  if (A[2] < N && B[2] < N) return;
+  if (A[2] < N || B[2] < N){
+    const t = (N - A[2]) / (B[2] - A[2]);
+    const C = [A[0] + (B[0]-A[0])*t, A[1] + (B[1]-A[1])*t, N];
+    if (A[2] < N) A = C; else B = C;
+  }
+  const p = proj(A), q = proj(B);
+  ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]);
+}
+function hexA(hex, a){ const n = parseInt(hex.slice(1), 16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
+function lighten(hex, k){ const n = parseInt(hex.slice(1), 16); const f = c => Math.round(c + (255 - c)*k); return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`; }
+
+// room + targets + off-screen arrows, using the view set by setupView()
+function drawScene(targets, opts = {}){
+  const hz = H/2 - V.f * Math.tan(-V.pitch*DEG);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#15191f'); bg.addColorStop(1, '#0b0d10');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#101317'; ctx.fillRect(0, clamp(hz, -10, H+10), W, H);
+  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(140,155,175,0.14)';
+  ctx.beginPath(); for (const [a, b] of ROOM) drawLine3(a, b); ctx.stroke();
+
+  const list = targets.map(t => ({t, c:toCam(t.kind === 'hero' ? heroParts(t).head : t.p)})).sort((a, b) => b.c[2] - a.c[2]);
+  const col = S.targetColor;
+  for (const {t, c} of list){
+    if (c[2] < 0.3) continue;
+    const lit = t.lit > 0;
+    if (t.kind === 'sphere'){
+      const [x, y] = proj(c), r = V.f * t.r / c[2];
+      const gr = ctx.createRadialGradient(x - r*0.35, y - r*0.35, r*0.1, x, y, r);
+      gr.addColorStop(0, lit ? '#ffffff' : lighten(col, 0.55)); gr.addColorStop(1, lit ? lighten(col, 0.4) : col);
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+      if (opts.hp && t.hp >= 0){
+        const w = Math.max(28, r*2), hh = 4;
+        ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - w/2, y - r - 12, w, hh);
+        ctx.fillStyle = '#6be08a'; ctx.fillRect(x - w/2, y - r - 12, w * clamp(t.hp/100, 0, 1), hh);
+      }
+    } else {
+      const P = heroParts(t), A = toCam(P.a), B = toCam(P.b);
+      if (A[2] < 0.3 || B[2] < 0.3) continue;
+      const pa = proj(A), pb = proj(B), rb = V.f * t.bodyR / ((A[2] + B[2]) / 2);
+      ctx.strokeStyle = lit ? lighten(col, 0.45) : col; ctx.lineCap = 'round'; ctx.lineWidth = rb * 2;
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
+      const [hx, hy] = proj(c), hr = V.f * t.headR / c[2];
+      ctx.fillStyle = lit ? '#ffffff' : lighten(col, 0.35);
+      ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI*2); ctx.fill();
+      ctx.lineWidth = Math.max(1, hr*0.12); ctx.strokeStyle = 'rgba(255,230,160,.9)'; ctx.stroke();
+      const Fp = toCam([t.p[0], FLOOR, t.p[2]]);
+      if (Fp[2] > 0.3){ const [fx, fy] = proj(Fp); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(fx, fy, rb*1.3, rb*0.35, 0, 0, Math.PI*2); ctx.fill(); }
+    }
+  }
+  for (const {c} of list){
+    let onScreen = false;
+    if (c[2] > 0.3){ const [x, y] = proj(c); onScreen = x > 0 && x < W && y > 0 && y < H; }
+    if (onScreen) continue;
+    const ang = Math.atan2(-c[1], c[2] < 0 && Math.abs(c[0]) < 0.01 ? 1 : c[0]);
+    const rx = W/2 - 60, ry = H/2 - 60, ax = W/2 + Math.cos(ang)*rx, ay = H/2 + Math.sin(ang)*ry;
+    ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
+    ctx.fillStyle = hexA(col, 0.85); ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -12); ctx.lineTo(-4, 0); ctx.lineTo(-10, 12); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function render(){
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  setupView();
+  drawScene(g.targets, {hp:drill.hp});
+  drawCrosshair(ctx, W/2, H/2);
+  if (g.hitmark) drawHitmark(g.hitmark);
+  drawHUD();
+}
+
+function drawHitmark(h){
+  const f = 1 - h.t / h.dur;                                   // 0 → 1 over the marker's life
+  const pop = 1 + 0.45 * Math.max(0, 1 - f / 0.22);            // starts big and snaps in
+  const alpha = Math.min(1, (h.t / h.dur) * 1.8);
+  const st = {tick:[0.75, 1.6, '#ffffff'], hit:[1, 2.2, '#ffffff'], crit:[1.3, 2.6, '#ffd24a'], kill:[1.45, 3, '#ff4d3d']}[h.kind];
+  const k = st[0] * pop, a = 7 * k, b = 15 * k, x = W / 2, y = H / 2;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const [sx, sy] of [[1,1],[1,-1],[-1,1],[-1,-1]]){ ctx.moveTo(x + sx*a, y + sy*a); ctx.lineTo(x + sx*b, y + sy*b); }
+  ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = st[1] + 2.5; ctx.stroke();   // outline so it reads on any background
+  ctx.strokeStyle = st[2]; ctx.lineWidth = st[1]; ctx.stroke();
+  ctx.restore();
+}
+function drawCrosshair(c, x, y){
+  const L = +S.chLen, G = +S.chGap, T = +S.chThick;
+  const bars = [];
+  if (L > 0) bars.push([x + G, y - T/2, L, T], [x - G - L, y - T/2, L, T], [x - T/2, y + G, T, L], [x - T/2, y - G - L, T, L]);
+  if (S.chDot) bars.push([x - T/2, y - T/2, T, T]);
+  if (S.chOutline){ c.fillStyle = 'rgba(0,0,0,.85)'; for (const [a, b, w, h] of bars) c.fillRect(a - 1, b - 1, w + 2, h + 2); }
+  c.fillStyle = S.chColor; for (const b of bars) c.fillRect(...b);
+}
+
+function drawCompass(yaw){
+  const cx = W/2, cy = 14, span = 70, pxd = 4;
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(cx - span*pxd, cy - 4, span*pxd*2, 30);
+  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '600 11px Segoe UI'; ctx.textAlign = 'center';
+  ctx.beginPath();
+  const y0 = Math.floor((yaw - span) / 5) * 5;
+  for (let a = y0; a <= yaw + span; a += 5){
+    const x = cx + (a - yaw) * pxd; if (Math.abs(x - cx) > span*pxd) continue;
+    const major = ((a % 45) + 45) % 45 === 0;
+    ctx.moveTo(x, cy); ctx.lineTo(x, cy + (major ? 10 : 5));
+    if (major) ctx.fillText(String(((a % 360) + 360) % 360), x, cy + 12);
+  }
+  ctx.stroke();
+  ctx.fillStyle = S.chColor; ctx.beginPath(); ctx.moveTo(cx, cy + 1); ctx.lineTo(cx - 5, cy - 5); ctx.lineTo(cx + 5, cy - 5); ctx.fill();
+}
+
+function drawHUD(){
+  drawCompass(cam.yaw);
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left'; ctx.fillStyle = '#e8e6e1'; ctx.font = '700 18px Segoe UI';
+  ctx.fillText(drill.name, 20, 18);
+  ctx.font = '13px Segoe UI'; ctx.fillStyle = '#9aa0aa';
+  ctx.fillText((routine ? `Routine ${routine.idx + 1}/${routine.list.length} · ` : '') + ['Easy', 'Normal', 'Hard'][S.difficulty] + ` · sens ${S.sens} · ${S.dpi} DPI`, 20, 42);
+  ctx.fillText(`Yaw ${(((cam.yaw % 360) + 360) % 360).toFixed(1)}°  (turned ${cam.yaw.toFixed(1)}°)`, 20, 60);
+  if (!rawActive){ ctx.fillStyle = '#f3c98a'; ctx.fillText('Raw input off: Windows pointer speed and acceleration apply', 20, 78); }
+  ctx.fillStyle = '#9aa0aa'; ctx.fillText('R restart · Esc pause' + (REC ? ' · recording' : ''), 20, H - 30);
+
+  const st = g.stats; ctx.textAlign = 'right'; ctx.font = '700 22px Segoe UI'; ctx.fillStyle = '#f0a83a';
+  let main, subl;
+  if (drill.id === 'headshot'){ main = `${st.head} crits`; subl = `${st.body} body · ${st.shots ? pct((st.head + st.body)/st.shots) : '–'} acc`; }
+  else if (drill.hp){ main = `${st.kills} kills`; subl = `${st.heldTime ? pct(st.onTime/st.heldTime) : '–'} acc`; }
+  else if (drill.type === 'track'){ main = g.t > 0 ? pct(st.onTime / Math.max(g.t, 0.001)) : '–'; subl = 'on target'; }
+  else { main = `${st.hits} hits`; subl = `${st.shots ? pct(st.hits/st.shots) : '–'} acc`; }
+  ctx.fillText(main, W - 20, 18); ctx.font = '13px Segoe UI'; ctx.fillStyle = '#9aa0aa'; ctx.fillText(subl, W - 20, 46);
+
+  if (!drill.sandbox){
+    const rem = Math.max(0, S.duration - g.t);
+    ctx.textAlign = 'center'; ctx.font = '800 26px Segoe UI'; ctx.fillStyle = rem < 5 ? '#ff6b5a' : '#e8e6e1';
+    ctx.fillText(rem.toFixed(1), W/2, 50);
+  }
+  if (state === 'countdown'){
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 72px Segoe UI'; ctx.fillStyle = 'rgba(240,168,58,.9)';
+    ctx.fillText(locked ? Math.ceil(g.countdown) : '', W/2, H/2 - 110);
+    ctx.font = '15px Segoe UI'; ctx.fillStyle = '#e8e6e1';
+    ctx.fillText(locked ? (drill.type === 'track' ? 'Hold left mouse to fire' : 'Click targets to shoot') : 'Click to lock the mouse', W/2, H/2 - 60);
+  }
+  const foc = currentFocus();
+  if (foc){
+    const cue = mCue(foc.m, foc.base), lbl = foc.it.role === 'check' ? 'Check' : 'Focus';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (state === 'countdown'){
+      ctx.font = '700 16px Segoe UI'; ctx.fillStyle = '#f0a83a'; ctx.fillText(`${lbl}: ${foc.m.title}`, W/2, H/2 + 56);
+      ctx.font = '15px Segoe UI'; ctx.fillStyle = '#e8e6e1'; ctx.fillText(cue, W/2, H/2 + 80);
+    } else {
+      ctx.font = '13px Segoe UI'; ctx.fillStyle = 'rgba(240,168,58,.8)'; ctx.fillText(`${lbl}: ${cue}`, W/2, 92);
+    }
+  }
+}
+
+// ================= COMPARISON & OVER-THE-RUN CHARTS =================
+const C_CUR = '#f0a83a', C_REF = '#8cc4ff';
+const CHARTS = {}; let chartSeq = 0;
+// line chart with a hover readout. o = {xs, series:[{name, color, ys}], ymin, ymax, band:[lo, hi, label], refY:[{y, label}], refX, xfmt, yfmt, xticks, yticks, h}
+function lineChart(o){
+  const id = 'ch' + (++chartSeq), w = 318, h = o.h || 150, pl = 34, pr = 8, pt = 8, pb = 20;
+  const x0 = o.xs[0], x1 = o.xs[o.xs.length - 1];
+  const X = x => pl + (x - x0) / (x1 - x0) * (w - pl - pr), Y = y => pt + (1 - (y - o.ymin) / (o.ymax - o.ymin)) * (h - pt - pb);
+  let g = '';
+  if (o.band) g += `<rect x="${pl}" y="${Y(o.band[1]).toFixed(1)}" width="${w - pl - pr}" height="${Math.max(0, Y(o.band[0]) - Y(o.band[1])).toFixed(1)}" fill="#6be08a" opacity=".1"/>`;
+  for (const t of o.yticks || []) g += `<line x1="${pl}" x2="${w - pr}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="#272c35"/><text x="${pl - 4}" y="${(Y(t) + 3).toFixed(1)}" font-size="9.5" fill="#9aa0aa" text-anchor="end">${o.yfmt(t)}</text>`;
+  for (const r of o.refY || []) g += `<line x1="${pl}" x2="${w - pr}" y1="${Y(r.y).toFixed(1)}" y2="${Y(r.y).toFixed(1)}" stroke="#6be08a" stroke-dasharray="4 3" opacity=".7"/><text x="${w - pr}" y="${(Y(r.y) - 3).toFixed(1)}" font-size="9.5" fill="#9aa0aa" text-anchor="end">${r.label}</text>`;
+  if (o.refX != null) g += `<line x1="${X(o.refX).toFixed(1)}" x2="${X(o.refX).toFixed(1)}" y1="${pt}" y2="${h - pb}" stroke="#5a6370" stroke-dasharray="3 3"/>`;
+  for (const t of o.xticks || []) g += `<text x="${X(t).toFixed(1)}" y="${h - 6}" font-size="9.5" fill="#9aa0aa" text-anchor="middle">${o.xfmt(t)}</text>`;
+  for (const s of o.series){
+    let d = '', pen = false;
+    s.ys.forEach((y, i) => { if (y == null || !isFinite(y)){ pen = false; return; } d += (pen ? 'L' : 'M') + X(o.xs[i]).toFixed(1) + ',' + Y(clamp(y, o.ymin, o.ymax)).toFixed(1); pen = true; });
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
+  g += `<line class="hx" y1="${pt}" y2="${h - pb}" stroke="#e8e6e1" opacity="0"/>`;
+  CHARTS[id] = {o, X, w, pl, pr};
+  const legend = o.series.length > 1 ? `<div class="legend">${o.series.map(s => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div>` : '';
+  return `${legend}<div class="chart" data-chart="${id}"><svg viewBox="0 0 ${w} ${h}" width="100%">${g}<rect x="${pl}" y="0" width="${w - pl - pr}" height="${h}" fill="transparent"/></svg><div class="tip"></div></div>`;
+}
+function wireCharts(root){
+  root.querySelectorAll('[data-chart]').forEach(el => {
+    const C = CHARTS[el.dataset.chart]; if (!C) return;
+    const svg = el.querySelector('svg'), hx = el.querySelector('.hx'), tip = el.querySelector('.tip'), o = C.o;
+    el.onmousemove = e => {
+      const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * C.w;
+      let i = 0, bd = Infinity; o.xs.forEach((x, k) => { const d = Math.abs(C.X(x) - sx); if (d < bd){ bd = d; i = k; } });
+      hx.setAttribute('x1', C.X(o.xs[i])); hx.setAttribute('x2', C.X(o.xs[i])); hx.setAttribute('opacity', .5);
+      tip.innerHTML = `<b>${o.xfmt(o.xs[i])}</b>` + o.series.map(s => `<div><i style="background:${s.color}"></i>${s.name}: ${s.ys[i] == null ? '–' : o.yfmt(s.ys[i])}</div>`).join('');
+      tip.style.display = 'block';
+      const px = C.X(o.xs[i]) / C.w * r.width; tip.style.left = (px > r.width / 2 ? px - tip.offsetWidth - 8 : px + 8) + 'px';
+    };
+    el.onmouseleave = () => { hx.setAttribute('opacity', 0); tip.style.display = 'none'; };
+  });
+}
+// small bar chart, one bar per 10 s chunk
+function chunkBars(chunks, key, fmt, opts = {}){
+  const vals = chunks.map(c => c[key]), ok = vals.filter(v => v != null);
+  if (ok.length < 2) return '<div class="note">Not enough data.</div>';
+  const w = 318, h = opts.h || 74, pl = 6, pr = 6, pt = 14, pb = 16, n = chunks.length, gap = 2;
+  const mx = Math.max(...ok, opts.min || 0) || 1, bw = (w - pl - pr) / n;
+  let g = '';
+  chunks.forEach((c, i) => {
+    const v = vals[i], x = pl + i * bw + gap / 2;
+    g += `<text x="${(x + (bw - gap) / 2).toFixed(1)}" y="${h - 4}" font-size="9.5" fill="#9aa0aa" text-anchor="middle">${Math.round(c.a)}–${Math.round(c.b)}s</text>`;
+    if (v == null) return;
+    const bh = Math.max(2, v / mx * (h - pt - pb)), y = h - pb - bh;
+    g += `<path d="M${x.toFixed(1)},${(h - pb).toFixed(1)}V${(y + 3).toFixed(1)}q0,-3 3,-3H${(x + bw - gap - 3).toFixed(1)}q3,0 3,3V${(h - pb).toFixed(1)}Z" fill="${opts.color || C_CUR}"><title>${Math.round(c.a)}–${Math.round(c.b)} s: ${fmt(v)}</title></path>`;
+    if (n <= 6) g += `<text x="${(x + (bw - gap) / 2).toFixed(1)}" y="${(y - 3).toFixed(1)}" font-size="9.5" fill="#e8e6e1" text-anchor="middle">${fmt(v)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%">${g}</svg>`;
+}
+// what to compare this run against
+function cmpRef(rep, mode){
+  const C = HISTORY.filter(r => r.drill === rep.drill && r.id !== rep.id && r.an && r.an.prof && r.an.prof.P);
+  if (!C.length) return null;
+  if (mode === 'best'){
+    const same = C.filter(r => r.difficulty === rep.difficulty && r.duration === rep.duration), pool = same.length ? same : C;
+    const b = pool.reduce((a, r) => r.score > a.score ? r : a);
+    return {name:'Best run', label:`your best ${['Easy', 'Normal', 'Hard'][b.difficulty]} ${b.duration}s run (${fmtScore(b.drill, b.score)}, ${new Date(b.date).toLocaleDateString([], {month:'short', day:'numeric'})})`, prof:b.an.prof};
+  }
+  const last = C.slice(-10), ps = last.map(r => r.an.prof);
+  const prof = {n:ps.reduce((a, p) => a + p.n, 0), P:meanArr(ps.map(p => p.P))};
+  if (ps.every(p => p.V)) prof.V = meanArr(ps.map(p => p.V));
+  if (ps.every(p => p.edge != null)) prof.edge = avg(ps, p => p.edge);
+  return {name:'Recent average', label:`the average of your last ${last.length} run${last.length === 1 ? '' : 's'} of this drill`, prof};
+}
+// numbers read off a flick profile
+function flickShape(p){
+  const ts = p.P.map((_, k) => k * FP_DT), edge = p.edge || 0.05;
+  const reach = ts.find((t, k) => p.P[k] != null && p.P[k] >= 1 - edge);
+  let pk = 0; (p.V || []).forEach((v, k) => { if (v != null && v > p.V[pk]) pk = k; });
+  const over = Math.max(0, ...p.P.filter(v => v != null)) - 1;
+  return {reach, peakT:p.V ? ts[pk] : null, over};
+}
+function turnShape(p){
+  const ts = p.P.map((_, k) => TP_T0 + k * FP_DT);
+  let lo = null, loT = null;
+  p.P.forEach((v, k) => { if (ts[k] >= 0 && v != null && (lo == null || v < lo)){ lo = v; loT = ts[k]; } });
+  const back = loT == null ? null : ts.find((t, k) => t > loT && p.P[k] != null && p.P[k] >= -1);
+  let past = 0; if (back != null) p.P.forEach((v, k) => { if (ts[k] > back && v != null) past = Math.max(past, v - 1); });
+  return {behind:lo == null ? null : Math.max(0, -lo - 1), backT:back, past};
+}
+const ms0 = s => s == null ? '–' : Math.round(s * 1000) + ' ms';
+function compareHTML(cur, ref, kind){
+  if (!cur) return `<p class="note">This run has too few ${kind === 'click' ? 'full flicks' : 'direction changes'} to compare (at least 3 are needed).</p>`;
+  if (!ref) return '<p class="note">No earlier runs of this drill to compare with yet. Play it again and this fills in.</p>';
+  if (kind === 'click'){
+    const xs = cur.P.map((_, k) => k * FP_DT), edge = cur.edge || 0.05;
+    const all = cur.P.concat(ref.prof.P).filter(v => v != null);
+    const ymax = Math.max(1.2, Math.ceil((Math.max(...all) + 0.05) * 10) / 10);
+    const pos = lineChart({xs, ymin:0, ymax, band:[1 - edge, 1 + edge], refY:[{y:1, label:'target'}], xticks:[0, .2, .4, .6], yticks:[0, .5, 1],
+      xfmt:t => Math.round(t * 1000) + ' ms', yfmt:v => Math.round(v * 100) + '%',
+      series:[{name:'This run', color:C_CUR, ys:cur.P}, {name:ref.name, color:C_REF, ys:ref.prof.P}]});
+    let spd = '';
+    if (cur.V && ref.prof.V){
+      const nm = a => { const m = Math.max(...a.filter(v => v != null)) || 1; return a.map(v => v == null ? null : v / m); };
+      spd = `<div class="ctitle">Hand speed, as % of each run's top speed</div>` + lineChart({xs, ymin:0, ymax:1.05, h:110, xticks:[0, .2, .4, .6], yticks:[0, .5, 1],
+        xfmt:t => Math.round(t * 1000) + ' ms', yfmt:v => Math.round(v * 100) + '%',
+        series:[{name:'This run', color:C_CUR, ys:nm(cur.V)}, {name:ref.name, color:C_REF, ys:nm(ref.prof.V)}]});
+    }
+    const a = flickShape(cur), b = flickShape(ref.prof);
+    const T = [];
+    T.push(`<b>This run:</b> reached the target edge at ${ms0(a.reach)}, top speed at ${ms0(a.peakT)}, went ${Math.round(a.over * 100)}% of the flick past center.`);
+    T.push(`<b>${ref.name}:</b> ${ms0(b.reach)}, ${ms0(b.peakT)}, ${Math.round(b.over * 100)}% past.`);
+    let tip = null;
+    if (a.over - b.over > 0.05) tip = `You're swinging further past the target than in ${ref.name.toLowerCase() === 'best run' ? 'your best run' : 'your recent runs'}. ${a.peakT != null && b.peakT != null && a.peakT > b.peakT + 0.02 ? 'Your top speed also comes later, so you\'re braking late. S' : 'S'}tart slowing down earlier in the flick.`;
+    else if (a.reach != null && b.reach != null && a.reach - b.reach > 0.03) tip = `You're getting to the target ${ms0(a.reach - b.reach)} later than in ${ref.name === 'Best run' ? 'your best run' : 'your recent runs'}, without overshooting less, so the flick is just slower. Commit to a quicker first movement.`;
+    else if (b.over - a.over > 0.05) tip = 'You overshot less than in the comparison. Keep this braking.';
+    return `<p class="note" style="margin-top:0">Every full flick in the run, lined up at the moment your hand started moving and scaled so 0% is where you started and 100% is the target's center. The green band is the target. Compared with ${ref.label}.</p>
+      <div class="ctitle">How far along the flick you were</div>${pos}${spd}
+      <div class="note" style="margin-top:6px">${T.join('<br>')}</div>${tip ? `<div class="cnote tip">${tip}</div>` : ''}`;
+  }
+  const xs = cur.P.map((_, k) => TP_T0 + k * FP_DT);
+  const all = cur.P.concat(ref.prof.P).filter(v => v != null);
+  const ymin = Math.min(-2, Math.floor(Math.min(...all) - 0.3)), ymax = Math.max(2, Math.ceil(Math.max(...all) + 0.3));
+  const ticks = []; for (let v = Math.ceil(ymin); v <= ymax; v++) if (v % (ymax - ymin > 6 ? 2 : 1) === 0) ticks.push(v);
+  const ch = lineChart({xs, ymin, ymax, band:[-1, 1], refX:0, xticks:[-0.2, 0, .2, .4, .6, .8], yticks:ticks,
+    xfmt:t => (t > 0 ? '+' : '') + Math.round(t * 1000) + ' ms', yfmt:v => (v > 0 ? '+' : '') + (Math.round(v * 10) / 10),
+    series:[{name:'This run', color:C_CUR, ys:cur.P}, {name:ref.name, color:C_REF, ys:ref.prof.P}]});
+  const a = turnShape(cur), b = turnShape(ref.prof);
+  const T = [`<b>This run:</b> fell ${a.behind == null ? '–' : a.behind.toFixed(1)} target radii behind, back on target at ${ms0(a.backT)}, then swung ${a.past.toFixed(1)} radii past.`,
+    `<b>${ref.name}:</b> ${b.behind == null ? '–' : b.behind.toFixed(1)} behind, back at ${ms0(b.backT)}, ${b.past.toFixed(1)} past.`];
+  let tip = null;
+  if (a.backT != null && b.backT != null && a.backT - b.backT > 0.04) tip = `You took ${ms0(a.backT - b.backT)} longer to get back onto the target after it turned. Watch the target, not the crosshair, so you catch the turn sooner.`;
+  else if (a.past - b.past > 0.4) tip = 'After catching up you swung further past the target than in the comparison. Reverse with a smaller, smoother movement.';
+  return `<p class="note" style="margin-top:0">Every time the target changed direction, lined up at the moment it turned (dashed line). Up is ahead of the target in its new direction, down is behind, measured in target radii; the green band means you were on it. Compared with ${ref.label}.</p>
+    ${ch}<div class="note" style="margin-top:6px">${T.join('<br>')}</div>${tip ? `<div class="cnote tip">${tip}</div>` : ''}`;
+}
+// the run broken into 10 s pieces
+function overRunHTML(an){
+  const ch = an.chunks;
+  if (!ch || ch.length < 2) return '<p class="note">This run is too short to split up.</p>';
+  const full = ch.filter(c => c.b - c.a >= 5);
+  let html = '', notes = [];
+  if (an.kind === 'click'){
+    const rate = ch.map(c => ({...c, kr:c.kills / (c.b - c.a) * 10}));
+    html += '<div class="ctitle">Kills per 10 s</div>' + chunkBars(rate, 'kr', v => v.toFixed(v < 10 ? 1 : 0));
+    html += '<div class="ctitle">Went past the target (share of flicks)</div>' + chunkBars(ch, 'over', pct0, {color:'#ff9a6b'});
+    const k = rate.filter(c => c.b - c.a >= 5).map(c => c.kr);
+    if (k.length >= 3){
+      const mid = avg(k.slice(1, -1));
+      if (k[0] < 0.85 * mid) notes.push(`Your first 10 seconds were ${Math.round((1 - k[0] / mid) * 100)}% slower than the middle of the run. You may need a warm-up before this drill.`);
+      if (k[k.length - 1] < 0.85 * mid) notes.push(`Your last 10 seconds were ${Math.round((1 - k[k.length - 1] / mid) * 100)}% slower than the middle. Watch for tiring or tensing up late in a run.`);
+    }
+  } else {
+    html += '<div class="ctitle">On target</div>' + chunkBars(ch, 'on', pct0);
+    html += '<div class="ctitle">Behind the target (ms)</div>' + chunkBars(ch.map(c => ({...c, bl:c.lag == null ? null : Math.max(0, -c.lag)})), 'bl', v => Math.round(v * 1000) + '', {color:'#8cc4ff'});
+    const o = full.map(c => c.on).filter(v => v != null);
+    if (o.length >= 3){
+      const mid = avg(o.slice(1, -1));
+      if (o[0] < mid - 0.06) notes.push(`You were on target ${Math.round((mid - o[0]) * 100)} points less in the first 10 seconds than in the middle of the run. You may need a warm-up.`);
+      if (o[o.length - 1] < mid - 0.06) notes.push(`You were on target ${Math.round((mid - o[o.length - 1]) * 100)} points less in the last 10 seconds. Watch for tiring or tensing up.`);
+    }
+  }
+  if (!notes.length) notes.push('No clear slow start or late fade in this run.');
+  return html + notes.map(t => `<div class="cnote ${t.startsWith('No clear') ? 'good' : 'tip'}">${t}</div>`).join('');
+}
+
+// ---------- warm-up and fatigue (Progress tab) ----------
+// three bars: start / middle / end of a run
+function thirdsBars(vals, fmt, color, labels = ['Start', 'Middle', 'End']){
+  const w = 300, h = 92, pl = 6, pr = 6, pt = 16, pb = 18, bw = (w - pl - pr) / labels.length, ok = vals.filter(v => v != null);
+  const mx = Math.max(...ok.map(Math.abs), 1e-9);
+  let g = '';
+  labels.forEach((lbl, i) => {
+    const v = vals[i], x = pl + i * bw + 10, bwi = bw - 20;
+    g += `<text x="${(x + bwi / 2).toFixed(1)}" y="${h - 4}" font-size="10.5" fill="#9aa0aa" text-anchor="middle">${lbl}</text>`;
+    if (v == null) return;
+    const bh = Math.max(2, Math.abs(v) / mx * (h - pt - pb)), y = h - pb - bh;
+    g += `<path d="M${x},${h - pb}V${y + 4}q0,-4 4,-4H${x + bwi - 4}q4,0 4,4V${h - pb}Z" fill="${color}"/>`;
+    g += `<text x="${(x + bwi / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" font-size="11" fill="#e8e6e1" text-anchor="middle">${fmt(v)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px">${g}</svg>`;
+}
+function renderWithinRun(){
+  const since = Date.now() - 30 * 864e5, runs = HISTORY.filter(r => r.an && r.an.chunks && new Date(r.date).getTime() >= since);
+  const third = (c, dur) => Math.min(2, Math.floor((c.a + c.b) / 2 / dur * 3));
+  // click drills: kill rate per third relative to the run's own rate; overshoot per third
+  const kr = [[], [], []], ov = [[], [], []], on = [[], [], []];
+  let nC = 0, nT = 0;
+  for (const r of runs){
+    const ch = r.an.chunks.filter(c => c.b - c.a >= 5), dur = r.duration || 60;
+    if (ch.length < 3) continue;
+    if (r.an.kind === 'click'){
+      const rates = ch.map(c => c.kills / (c.b - c.a)), m = avg(rates); if (!m) continue; nC++;
+      ch.forEach((c, i) => { kr[third(c, dur)].push(rates[i] / m); if (c.over != null) ov[third(c, dur)].push(c.over); });
+    } else {
+      const m = avg(ch.filter(c => c.on != null), c => c.on); if (m == null) continue; nT++;
+      if (m <= 0) continue;
+      ch.forEach(c => { if (c.on != null) on[third(c, dur)].push(c.on / m); });
+    }
+  }
+  const parts = [];
+  if (nC >= 3){
+    const k = kr.map(a => avg(a)), o = ov.map(a => avg(a));
+    parts.push(`<div class="trend"><div class="th"><b>Click drills · kill speed</b><span class="tag">${nC} runs</span></div><div class="tl">compared with each run's average (100%)</div>${thirdsBars(k, v => Math.round(v * 100) + '%', C_CUR)}</div>`);
+    parts.push(`<div class="trend"><div class="th"><b>Click drills · overshoot</b><span class="tag">${nC} runs</span></div><div class="tl">share of flicks that went past the target</div>${thirdsBars(o, pct0, '#ff9a6b')}</div>`);
+  }
+  if (nT >= 3){
+    const v = on.map(a => avg(a));
+    parts.push(`<div class="trend"><div class="th"><b>Tracking · time on target</b><span class="tag">${nT} runs</span></div><div class="tl">compared with each run's average (100%)</div>${thirdsBars(v, x => Math.round(x * 100) + '%', '#8cc4ff')}</div>`);
+  }
+  // first drill of the day vs later ones, each score compared with that drill's average at the same difficulty and length
+  const byKey = {};
+  for (const r of HISTORY){ const k = r.drill + '|' + r.difficulty + '|' + r.duration; (byKey[k] = byKey[k] || []).push(r.score); }
+  const idx = r => { const a = byKey[r.drill + '|' + r.difficulty + '|' + r.duration]; const m = avg(a); return a.length >= 3 && m > 0 ? r.score / m : null; };
+  const days = {};
+  for (const r of HISTORY.filter(r => new Date(r.date).getTime() >= since && r.drill !== 'sandbox')) (days[dayKey(r.date)] = days[dayKey(r.date)] || []).push(r);
+  const first = [], later = [];
+  for (const d in days){ const L = days[d].slice().sort((a, b) => a.date < b.date ? -1 : 1); if (L.length < 2) continue; const f = idx(L[0]); if (f != null) first.push(f); L.slice(1).forEach(r => { const v = idx(r); if (v != null) later.push(v); }); }
+  const notes = [];
+  if (nC >= 3){
+    const k = kr.map(a => avg(a));
+    if (k[0] != null && k[1] != null && k[0] < k[1] - 0.06) notes.push(`You kill ${Math.round((k[1] - k[0]) * 100)}% slower in the first third of click drills than in the middle. You warm up during the drill, so a short warm-up before you play would help.`);
+    if (k[2] != null && k[1] != null && k[2] < k[1] - 0.06) notes.push(`Your kill speed drops ${Math.round((k[1] - k[2]) * 100)}% in the last third of click drills. Check for tiring or tensing up, and relax your grip.`);
+  }
+  if (nT >= 3){
+    const v = on.map(a => avg(a));
+    if (v[0] != null && v[1] != null && v[0] < v[1] - 0.05) notes.push(`In tracking drills you're on target ${Math.round((1 - v[0] / v[1]) * 100)}% less in the first third than in the middle. You take a while to lock in.`);
+    if (v[2] != null && v[1] != null && v[2] < v[1] - 0.05) notes.push(`In tracking drills you're on target ${Math.round((1 - v[2] / v[1]) * 100)}% less in the last third. Your tracking fades late in a run.`);
+  }
+  if (first.length >= 4 && later.length >= 4){
+    const f = avg(first), l = avg(later), d = Math.round((l - f) * 100);
+    parts.push(`<div class="trend"><div class="th"><b>First drill of the day</b><span class="tag">${first.length} days</span></div><div class="tl">score compared with that drill's usual (100%)</div>
+      ${thirdsBars([f, l], v => Math.round(v * 100) + '%', '#6be08a', ['First drill', 'Later drills'])}</div>`);
+    if (d >= 5) notes.push(`Your first drill of the day scores ${d}% below your later drills. Do a quick warm-up before you play Deadlock, and don't judge your aim on the first drill.`);
+  }
+  if (!parts.length){ $('withinrun').innerHTML = '<div class="note" style="margin-top:8px">Play at least 3 runs (and on a few different days) to see this. It uses runs recorded from now on, plus older runs whose replays are still stored.</div>'; return; }
+  if (!notes.length) notes.push('No clear slow start or late fade. Your aim holds steady through a run.');
+  $('withinrun').innerHTML = `<div class="trends">${parts.join('')}</div><div style="margin-top:10px">${notes.map(t => `<div class="cnote ${t.startsWith('No clear') ? 'good' : 'tip'}">${t}</div>`).join('')}</div>`;
+}
+
+// older runs recorded before profiles existed: re-analyze them from their stored replays, once
+async function backfillProfiles(){
+  const todo = HISTORY.filter(r => r.replay && r.an && !r.an.chunks);
+  let changed = 0;
+  for (const r of todo){
+    try {
+      const rep = await RDB.get(r.id); if (!rep) continue;
+      const an = analyze(rep); r.an = packAn(an); changed++;
+    } catch(e){ console.warn('backfill', r.id, e); }
+    await new Promise(res => setTimeout(res, 0));
+  }
+  if (changed){ saveHistory(); if (state === 'menu') renderMenu(); }
+}
+
+// ================= REPLAY VIEWER =================
+let RP = null;
+const $ = id => document.getElementById(id);
+function watchLast(){ if (lastRep) openReplay(lastRep.rep, lastRep.an, 'results'); }
+async function openReplayById(id){
+  let rep; try { rep = await RDB.get(id); } catch(e){}
+  if (!rep){ alert('This replay is no longer stored.'); const r = HISTORY.find(x => x.id === id); if (r){ r.replay = false; saveHistory(); renderMenu(); } return; }
+  openReplay(rep, null, 'menu');
+}
+function openReplay(rep, an, returnTo){
+  if (document.pointerLockElement) document.exitPointerLock();
+  an = an || analyze(rep);
+  const F = rep.frames, n = F.length / 4, TM = {};
+  rep.targets.forEach(T => TM[T.id] = T);
+  RP = {rep, an, TM, n, F, t:n ? F[0] : 0, end:n ? F[(n-1)*4] : 0, playing:false, speed:+$('rp-speed').value, trail:+$('rp-trail').value,
+        mode:$('rp-mode').value, zoom:+$('rp-zoom').value, returnTo, lastNow:0, relTid:new Int32Array(n), speedA:new Float32Array(n), errA:new Float32Array(n), angRA:new Float32Array(n)};
+  rpPrecompute(RP);
+  drill = drillById(rep.drill);
+  hideOverlays(); show('game'); gameEl.classList.add('replay');
+  state = 'replay';
+  rpBuildSide();
+}
+function rpPrecompute(R){
+  const {F, n, TM, rep} = R, engs = R.an.engs || [];
+  let e = 0;
+  for (let i = 0; i < n; i++){
+    const t = F[i*4];
+    while (e < engs.length && engs[e].t1 < t) e++;
+    let tid = (e < engs.length && engs[e].t0 <= t + 1e-9) ? engs[e].tid : 0;
+    if (!tid || !aliveAt(TM[tid], t)){
+      tid = 0; let be = Infinity;
+      for (const T of rep.targets){ if (!aliveAt(T, t)) continue; const a = aimInfo(T, t, rep.drill, F[i*4+1], F[i*4+2]), d = Math.hypot(a.ox, a.oy); if (d < be){ be = d; tid = T.id; } }
+    }
+    R.relTid[i] = tid;
+    if (tid){ const a = aimInfo(TM[tid], t, rep.drill, F[i*4+1], F[i*4+2]); R.errA[i] = Math.hypot(a.ox, a.oy); R.angRA[i] = a.angR; } else { R.errA[i] = NaN; R.angRA[i] = NaN; }
+    const a = Math.max(0, i - 2), b = Math.min(n - 1, i + 2), dt = F[b*4] - F[a*4];
+    R.speedA[i] = dt > 0 ? Math.hypot((F[b*4+1] - F[a*4+1]) * Math.cos(F[i*4+2]*DEG), F[b*4+2] - F[a*4+2]) / dt : 0;
+  }
+}
+function rpIdx(t){ const F = RP.F; let lo = 0, hi = RP.n - 1; if (t <= F[0]) return 0; while (lo < hi){ const m = (lo + hi + 1) >> 1; if (F[m*4] <= t) lo = m; else hi = m - 1; } return lo; }
+function rpCam(t){
+  const F = RP.F, i = rpIdx(t), j = Math.min(i + 1, RP.n - 1);
+  const t0 = F[i*4], t1 = F[j*4], k = t1 > t0 ? clamp((t - t0) / (t1 - t0), 0, 1) : 0;
+  return {i, yaw:F[i*4+1] + (F[j*4+1] - F[i*4+1]) * k, pitch:F[i*4+2] + (F[j*4+2] - F[i*4+2]) * k, flags:F[i*4+3]};
+}
+function rpUpdate(now, dt){
+  if (!RP.playing) return;
+  RP.t += Math.min(dt, 0.1) * RP.speed;
+  if (RP.t >= RP.end){ RP.t = RP.end; RP.playing = false; }
+}
+function rpSeek(t, play){ RP.t = clamp(t, RP.F[0] || 0, RP.end); if (play != null) RP.playing = play; }
+function speedColor(s, a){
+  const k = clamp(s / 300, 0, 1);
+  const r = Math.round(k < .5 ? 60 + k*2*(240-60) : 240 + (k-.5)*2*(255-240));
+  const gg = Math.round(k < .5 ? 240 - k*2*(240-200) : 200 - (k-.5)*2*(200-80));
+  const b = Math.round(k < .5 ? 200 - k*2*(200-60) : 60 - (k-.5)*2*60);
+  return `rgba(${r},${gg},${b},${a})`;
+}
+function renderReplay(){
+  const R = RP, rep = R.rep, F = R.F;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!R.n){ ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
+  const cur = rpCam(R.t), i = cur.i;
+  const targets = rep.targets.filter(T => aliveAt(T, R.t)).map(T => { const st = tgtState(T, R.t); return {id:T.id, kind:T.kind, p:st.p, r:T.r, bodyR:T.bodyR, headR:T.headR, hp:st.hp, lit:0}; });
+  const aim = dirFrom(cur.yaw, cur.pitch);
+  if (cur.flags & 1) for (const t of targets) if (hitTest(t, aim)) t.lit = 1;
+  let vy = cur.yaw, vp = cur.pitch;
+  const focus = R.TM[R.relTid[i]];
+  if (R.mode === 'target' && focus && aliveAt(focus, R.t)){
+    const o = offsetTo(cur.yaw, cur.pitch, aimPoint(focus, tgtState(focus, R.t).p, rep.drill)); vy = o[2]; vp = o[3];
+  }
+  setupView(vy, vp, R.zoom, rep.fov, rep.fovMode);
+  drawScene(targets, {hp:drill.hp});
+
+  // trail: recent crosshair directions, colored by speed (teal slow -> red fast)
+  const i0 = rpIdx(R.t - R.trail), pts = [];
+  for (let k = i0; k <= i; k++){
+    const d = dirFrom(F[k*4+1], F[k*4+2]), c = toCam([d[0]*10, d[1]*10, d[2]*10]);
+    pts.push(c[2] > 0.05 ? {p:proj(c), s:R.speedA[k], t:F[k*4]} : null);
+  }
+  const cc = toCam([aim[0]*10, aim[1]*10, aim[2]*10]), cp = cc[2] > 0.05 ? proj(cc) : null;
+  if (cp) pts.push({p:cp, s:R.speedA[i], t:R.t});
+  ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+  for (let k = 1; k < pts.length; k++){
+    const a = pts[k-1], b = pts[k]; if (!a || !b) continue;
+    const age = clamp((R.t - b.t) / R.trail, 0, 1);
+    ctx.strokeStyle = speedColor(b.s, 0.25 + 0.75 * (1 - age));
+    ctx.beginPath(); ctx.moveTo(a.p[0], a.p[1]); ctx.lineTo(b.p[0], b.p[1]); ctx.stroke();
+  }
+  if (R.zoom >= 2 || R.trail <= 1){ ctx.fillStyle = 'rgba(255,255,255,.55)'; for (const q of pts) if (q) ctx.fillRect(q.p[0] - 1, q.p[1] - 1, 2, 2); }
+  // shots
+  for (const s of rep.shots){
+    if (s.t > R.t || s.t < R.t - 1.5) continue;
+    const c = toCam(dirFrom(s.yaw, s.pitch).map(v => v*10)); if (c[2] < 0.05) continue;
+    const [x, y] = proj(c), a = 1 - (R.t - s.t) / 1.5;
+    ctx.lineWidth = 2;
+    if (s.tid){ ctx.strokeStyle = s.kill ? `rgba(107,224,138,${a})` : `rgba(255,210,74,${a})`; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI*2); ctx.stroke(); }
+    else { ctx.strokeStyle = `rgba(255,107,90,${a})`; ctx.beginPath(); ctx.moveTo(x-6, y-6); ctx.lineTo(x+6, y+6); ctx.moveTo(x+6, y-6); ctx.lineTo(x-6, y+6); ctx.stroke(); }
+  }
+  if (cp) drawCrosshair(ctx, cp[0], cp[1]);
+  drawCompass(cur.yaw);
+
+  // info
+  ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#e8e6e1'; ctx.font = '700 18px Segoe UI'; ctx.fillText('Replay · ' + drill.name, 20, 18);
+  ctx.font = '13px Segoe UI'; ctx.fillStyle = '#9aa0aa';
+  ctx.fillText(`${new Date(rep.date).toLocaleString()} · score ${fmtScore(rep.drill, rep.score)} · sens ${rep.sens}`, 20, 42);
+  const err = R.errA[i], ar = R.angRA[i];
+  ctx.fillStyle = '#e8e6e1';
+  ctx.fillText(`Crosshair speed ${Math.round(R.speedA[i])}°/s`, 20, 64);
+  ctx.fillText(isNaN(err) ? '' : `Distance from target ${fdeg(err)} (target radius ${fdeg(ar)})`, 20, 82);
+  if (cur.flags & 1){ ctx.fillStyle = '#f0a83a'; ctx.fillText('FIRING', 20, 100); }
+  const e = rpCurEng();
+  if (e){
+    ctx.fillStyle = '#9aa0aa';
+    ctx.fillText(`Target #${e.i}: ${Math.round(e.D0)}° ${e.dir} · ${outcomeText(e)} · ${e.corr} correction${e.corr === 1 ? '' : 's'} · ${fms(e.ttk)}`, 20, 118);
+  }
+  drawOffsetInset(16, H - 64 - 16 - 240, 240, 240);
+  const pw = Math.min(480, (gameEl.classList.contains('noside') ? W : W - 350) - 272 - 16);
+  if (pw > 200) drawProfileInset(272, H - 64 - 16 - 240, pw, 240);
+  rpUpdateBar();
+}
+function rpCurEng(){ const E = RP.an.engs; if (!E) return null; return E.find(e => RP.t >= e.t0 && RP.t <= e.t1 + 0.25) || null; }
+const outcomeText = e => e.small ? 'already close' : e.outcome === 'on' ? 'landed on target' : e.outcome === 'over' ? `overshot ${fdeg(e.overshoot)}` : (e.overshot ? `stopped short, overshot ${fdeg(e.overshoot)} later` : 'stopped short');
+
+function panel(x, y, w, h, title){
+  ctx.fillStyle = 'rgba(14,16,20,.88)'; ctx.strokeStyle = '#272c35'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 8) : ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#9aa0aa'; ctx.font = '600 11px Segoe UI'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(title, x + 10, y + 8);
+}
+// crosshair position relative to the target (target fixed at the center)
+function drawOffsetInset(x, y, w, h){
+  const R = RP, F = R.F, i = rpIdx(R.t), i0 = rpIdx(R.t - R.trail);
+  panel(x, y, w, h, 'CROSSHAIR vs TARGET (target at center)');
+  const pts = [];
+  for (let k = i0; k <= i; k++){
+    const T = R.TM[R.relTid[k]]; if (!T){ pts.push(null); continue; }
+    const a = aimInfo(T, F[k*4], R.rep.drill, F[k*4+1], F[k*4+2]);
+    pts.push({x:a.ox, y:a.oy, tid:T.id, t:F[k*4], s:R.speedA[k]});
+  }
+  const angR = R.angRA[i] || 0.5;
+  let maxR = angR * 3; for (const p of pts) if (p) maxR = Math.max(maxR, Math.hypot(p.x, p.y) * 1.1);
+  maxR = Math.min(maxR, 90);
+  const cx = x + w/2, cy = y + h/2 + 8, sc = (Math.min(w, h - 20) / 2 - 12) / maxR;
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.moveTo(x + 8, cy); ctx.lineTo(x + w - 8, cy); ctx.moveTo(cx, y + 24); ctx.lineTo(cx, y + h - 8); ctx.stroke();
+  ctx.fillStyle = hexA(S.targetColor, 0.35); ctx.strokeStyle = hexA(S.targetColor, 0.9);
+  ctx.beginPath(); ctx.arc(cx, cy, Math.max(2, angR * sc), 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 2;
+  for (let k = 1; k < pts.length; k++){
+    const a = pts[k-1], b = pts[k]; if (!a || !b || a.tid !== b.tid) continue;
+    ctx.strokeStyle = speedColor(b.s, 0.25 + 0.75 * (1 - clamp((R.t - b.t) / R.trail, 0, 1)));
+    ctx.beginPath(); ctx.moveTo(cx + a.x*sc, cy - a.y*sc); ctx.lineTo(cx + b.x*sc, cy - b.y*sc); ctx.stroke();
+  }
+  const last = pts[pts.length - 1];
+  if (last){ ctx.fillStyle = S.chColor; ctx.beginPath(); ctx.arc(cx + last.x*sc, cy - last.y*sc, 3.5, 0, Math.PI*2); ctx.fill(); }
+  ctx.fillStyle = '#6b727c'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+  ctx.fillText(`edge = ${fdeg(maxR)}`, x + w - 8, y + h - 6);
+}
+// speed and distance-to-target over time for the current target (or the last few seconds)
+function drawProfileInset(x, y, w, h){
+  const R = RP, F = R.F, e = rpCurEng();
+  let t0, t1;
+  if (e){ t0 = e.t0 - 0.05; t1 = e.t1 + 0.25; } else { t0 = R.t - 2.5; t1 = R.t + 0.5; }
+  panel(x, y, w, h, e ? `TARGET #${e.i}: SPEED (orange) & DISTANCE TO TARGET (teal)` : 'SPEED (orange) & DISTANCE TO TARGET (teal)');
+  const px = x + 36, py = y + 26, pw = w - 48, ph = h - 50;
+  const a = rpIdx(t0), b = rpIdx(t1);
+  let maxS = 60, maxE = 1;
+  for (let k = a; k <= b; k++){ maxS = Math.max(maxS, R.speedA[k]); if (!isNaN(R.errA[k])) maxE = Math.max(maxE, R.errA[k]); }
+  const X = t => px + (t - t0) / (t1 - t0) * pw;
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.strokeRect(px, py, pw, ph);
+  const ar = R.angRA[rpIdx(R.t)];
+  if (!isNaN(ar)){ const yy = py + ph - ar / maxE * ph; ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(60,240,200,.45)'; ctx.beginPath(); ctx.moveTo(px, yy); ctx.lineTo(px + pw, yy); ctx.stroke(); ctx.setLineDash([]); }
+  const line = (arr, max, col) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); let on = false;
+    for (let k = a; k <= b; k++){ const v = arr[k]; if (isNaN(v)){ on = false; continue; } const xx = X(F[k*4]), yy = py + ph - clamp(v / max, 0, 1) * ph; if (on) ctx.lineTo(xx, yy); else { ctx.moveTo(xx, yy); on = true; } }
+    ctx.stroke();
+  };
+  line(R.speedA, maxS, '#f0a83a'); line(R.errA, maxE, '#3cf0c8');
+  for (const s of R.rep.shots){ if (s.t < t0 || s.t > t1) continue; ctx.fillStyle = s.kill ? '#6be08a' : s.tid ? '#ffd24a' : '#ff6b5a'; ctx.fillRect(X(s.t) - 1.5, py + ph - 8, 3, 8); }
+  if (e){ ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(X(e.primaryEnd), py); ctx.lineTo(X(e.primaryEnd), py + ph); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(R.t), py); ctx.lineTo(X(R.t), py + ph); ctx.stroke();
+  ctx.font = '11px Segoe UI'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#f0a83a'; ctx.fillText(`${Math.round(maxS)}°/s`, x + 6, py);
+  ctx.fillStyle = '#3cf0c8'; ctx.fillText(fdeg(maxE), x + 6, py + 14);
+  ctx.fillStyle = '#6b727c'; ctx.textBaseline = 'bottom';
+  ctx.fillText(e ? 'dotted line = end of main flick · dashed = target edge' : 'dashed = target edge', px, y + h - 6);
+}
+function rpUpdateBar(){
+  $('rp-play').textContent = RP.playing ? 'Pause' : 'Play';
+  $('rp-time').textContent = `${RP.t.toFixed(2)} / ${RP.end.toFixed(1)} s`;
+  const tl = $('rp-tl'), w = tl.clientWidth, h = tl.clientHeight;
+  if (tl.width !== w * dpr || tl.height !== h * dpr){ tl.width = w * dpr; tl.height = h * dpr; }
+  const c = tl.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = '#1b1f26'; c.fillRect(0, 0, w, h);
+  const F = RP.F, t0 = F[0] || 0, span = Math.max(0.001, RP.end - t0), X = t => (t - t0) / span * w;
+  // strip: green = on target, red = firing but off target, dark = not firing
+  if (drillById(RP.rep.drill).type === 'track'){
+    for (let x = 0; x < w; x++){ const k = rpIdx(t0 + x / w * span), fl = F[k*4+3]; c.fillStyle = fl & 2 ? (fl & 1 ? '#2f7a48' : '#25553a') : (fl & 1 ? '#6a2a24' : '#1b1f26'); c.fillRect(x, h - 8, 1, 8); }
+    for (const r of RP.an.revs || []){ c.fillStyle = r.over ? '#ffb27a' : '#8a9099'; c.fillRect(X(r.t) - 0.5, 2, 1.5, h - 12); }
+  } else {
+    (RP.an.engs || []).forEach((e, k) => { c.fillStyle = k % 2 ? '#20252d' : '#252b34'; c.fillRect(X(e.t0), 0, Math.max(1, X(e.t1) - X(e.t0)), h); });
+    for (const s of RP.rep.shots){ c.fillStyle = s.kill ? '#6be08a' : s.tid ? '#ffd24a' : '#ff6b5a'; c.fillRect(X(s.t) - 1, 4, 2, h - 8); }
+  }
+  c.fillStyle = 'rgba(240,168,58,.18)'; c.fillRect(0, 0, X(RP.t), h);
+  c.fillStyle = '#f0a83a'; c.fillRect(X(RP.t) - 1, 0, 2, h);
+}
+function rpBuildSide(){
+  const an = RP.an, s = an.summary, rep = RP.rep;
+  let kv;
+  if (an.kind === 'click'){
+    kv = [['Kills analyzed', s.n], ['Reaction (start moving)', fms(s.react)], ['Time per kill', fms(s.ttk)],
+      ['First flick landed on target', pct0(s.onRate)], ['Went past the target', pct0(s.overRate) + (s.overDeg ? ` (avg ${fdeg(s.overDeg)})` : '')],
+      ['First flick stopped short', pct0(s.underRate)], ['Corrections per kill', s.corr == null ? '–' : s.corr.toFixed(2)],
+      ['Time adjusting after flick', fms(s.settle)], ['Path straightness', pct0(s.eff)], ['Misses while moving fast', `${s.early} of ${s.misses}`],
+      ['Overshoot left / right', `${pct0(s.overL)} / ${pct0(s.overR)}`]];
+  } else {
+    kv = [['On target while firing', pct0(s.onPct)], ['Avg distance from target', `${fdeg(s.avgErr)} (radius ${fdeg(s.angR)})`],
+      ['Behind (−) / ahead (+)', s.lagDeg == null ? '–' : `${s.lagDeg > 0 ? '+' : ''}${fdeg(s.lagDeg)} ≈ ${Math.round(s.lagMs * 1000)} ms`],
+      ['Target direction changes', s.revN], ['Reaction to direction change', fms(s.revReact)],
+      ['Overcorrected after change', pct0(s.revOverRate)], ['Jitter (your path ÷ target path)', s.jitter == null ? '–' : s.jitter.toFixed(2) + '×'],
+      ['Vertical offset', s.vBias == null ? '–' : `${fdeg(Math.abs(s.vBias))} ${s.vBias > 0 ? 'above' : 'below'}`]];
+  }
+  let list = '';
+  if (an.kind === 'click'){
+    list = '<h4>Targets (click to jump)</h4><div class="elist">' + an.engs.map((e, k) =>
+      `<div data-k="${k}"><span>#${e.i} · ${Math.round(e.D0)}° ${e.dir} · ${fms(e.ttk)}</span><span><span class="tag ${e.small ? '' : e.outcome}">${e.small ? 'close' : e.outcome === 'on' ? 'on' : e.outcome === 'over' ? 'over ' + fdeg(e.overshoot) : 'short'}</span> <span class="tag">${e.corr} fix</span></span></div>`).join('') + '</div>';
+  } else if (an.revs.length){
+    list = '<h4>Target direction changes (click to jump)</h4><div class="elist">' + an.revs.map((r, k) =>
+      `<div data-k="${k}"><span>${r.t.toFixed(1)} s · to the ${r.dir}</span><span><span class="tag">${r.react == null ? 'no follow' : fms(r.react)}</span> ${r.over ? `<span class="tag over">over ${fdeg(r.overDeg)}</span>` : ''}</span></div>`).join('') + '</div>';
+  }
+  $('rp-side').innerHTML = `<h3>${drill.name}</h3><div class="sub">${new Date(rep.date).toLocaleString()} · score ${fmtScore(rep.drill, rep.score)}</div>
+    <h4>What we found</h4>${notesHTML(an.notes)}
+    <h4>Compared with <select id="rp-cmp" style="width:auto;padding:2px 4px;font-size:11px;margin-left:4px"><option value="best">your best run</option><option value="recent">your recent average</option></select></h4>
+    <div id="rp-cmpbody"></div>
+    <h4>Over the run</h4>${overRunHTML(an)}
+    <h4>Numbers</h4><div class="kv">${kv.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div>
+    <h4>How to read the replay</h4><p class="note">The trail follows your crosshair: teal is slow, yellow medium, red fast. Circles mark hits (green kills), red crosses mark misses.
+    The bottom-left box keeps the target fixed in the middle, so overshooting shows as the line passing the circle and coming back. Use <b>Locked on target</b> and <b>Zoom</b> to inspect small corrections.
+    Keys: <kbd>Space</kbd> play, <kbd>←</kbd>/<kbd>→</kbd> one frame, <kbd>Shift</kbd>+arrows 0.5 s, <kbd>[</kbd>/<kbd>]</kbd> previous/next, <kbd>Esc</kbd> close.</p>${list}`;
+  const cmp = $('rp-cmp');
+  cmp.value = RP.cmpMode || 'best';
+  const drawCmp = () => { RP.cmpMode = cmp.value; $('rp-cmpbody').innerHTML = compareHTML(an.prof, cmpRef(rep, cmp.value), an.kind); wireCharts($('rp-cmpbody')); };
+  cmp.onchange = () => { drawCmp(); cmp.blur(); }; drawCmp();
+  cmp.onkeydown = e => e.stopPropagation();
+  $('rp-side').querySelectorAll('.elist div').forEach(d => d.onclick = () => {
+    const k = +d.dataset.k;
+    if (an.kind === 'click') rpSeek(an.engs[k].t0 - 0.05, true); else rpSeek(an.revs[k].t - 0.5, true);
+  });
+}
+function rpJump(dir){
+  const pts = RP.an.kind === 'click' ? RP.an.engs.map(e => e.t0 - 0.05) : RP.an.revs.map(r => r.t - 0.5);
+  if (dir > 0){ const t = pts.find(t => t > RP.t + 0.02); if (t != null) rpSeek(t); }
+  else { const c = pts.filter(t => t < RP.t - 0.3); if (c.length) rpSeek(c[c.length - 1]); else rpSeek(RP.F[0]); }
+}
+function rpKey(e){
+  const F = RP.F;
+  if (e.code === 'Space'){ e.preventDefault(); if (RP.t >= RP.end) RP.t = F[0]; RP.playing = !RP.playing; }
+  else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft'){
+    e.preventDefault(); RP.playing = false; const d = e.code === 'ArrowRight' ? 1 : -1;
+    if (e.shiftKey) rpSeek(RP.t + d * 0.5); else { const i = clamp(rpIdx(RP.t + 1e-6) + d, 0, RP.n - 1); rpSeek(F[i*4]); }
+  }
+  else if (e.code === 'BracketRight') rpJump(1);
+  else if (e.code === 'BracketLeft') rpJump(-1);
+  else if (e.code === 'Escape') rpClose();
+}
+function rpClose(){
+  const back = RP && RP.returnTo;
+  RP = null; gameEl.classList.remove('replay');
+  if (back === 'results' && g){ state = 'results'; resultsAt = performance.now(); $('ov-results').classList.add('on'); }
+  else { toMenu(); openTab('replays'); }
+}
+function rpExport(rep, an){
+  an = an || analyze(rep);
+  const r4 = v => Math.round(v * 1e4) / 1e4;
+  const o = {format:'deadeye-replay-v1',
+    readme:'frames: [t, yaw, pitch, flags] repeated (flags bit0 = firing, bit1 = crosshair on a target). targets[].s: [t, x, y, z, hp] repeated, written when the target moves (hp -1 = none). Units: seconds, degrees, meters. Camera at origin, +z forward at yaw 0, yaw increases to the right, +y up. Hero targets: s gives feet position; body capsule from feet+bodyR to feet+1.1 m, head center at feet+1.62 m. Mouse counts per frame = change in yaw / (sens * 0.044).',
+    id:rep.id, drill:rep.drill, date:rep.date, score:rep.score, difficulty:rep.difficulty, duration:rep.duration, sens:rep.sens, dpi:rep.dpi, fov:rep.fov, fovMode:rep.fovMode,
+    analysis:{summary:an.summary, notes:an.notes.map(x => x.text), targets:an.engs || undefined, directionChanges:an.revs || undefined},
+    shots:rep.shots, kills:rep.kills, targets:rep.targets.map(T => Object.assign({}, T, {s:Array.from(T.s, r4)})), frames:Array.from(rep.frames, r4)};
+  const blob = new Blob([JSON.stringify(o)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `deadeye-${rep.drill}-${rep.date.slice(0, 19).replace(/[:T]/g, '-')}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('rp-play').onclick = () => { if (RP.t >= RP.end) RP.t = RP.F[0]; RP.playing = !RP.playing; };
+$('rp-prev').onclick = () => rpJump(-1);
+$('rp-next').onclick = () => rpJump(1);
+$('rp-speed').onchange = e => RP.speed = +e.target.value;
+$('rp-trail').onchange = e => RP.trail = +e.target.value;
+$('rp-mode').onchange = e => RP.mode = e.target.value;
+$('rp-zoom').onchange = e => RP.zoom = +e.target.value;
+$('rp-panel').onclick = () => gameEl.classList.toggle('noside');
+$('rp-export').onclick = () => rpExport(RP.rep, RP.an);
+$('rp-close').onclick = rpClose;
+document.querySelectorAll('#rp-bar select').forEach(s => s.addEventListener('change', () => s.blur()));
+(() => {
+  const tl = $('rp-tl'); let drag = false;
+  const seek = e => { const r = tl.getBoundingClientRect(); rpSeek((RP.F[0] || 0) + clamp((e.clientX - r.left) / r.width, 0, 1) * (RP.end - (RP.F[0] || 0))); };
+  tl.addEventListener('pointerdown', e => { drag = true; tl.setPointerCapture(e.pointerId); seek(e); });
+  tl.addEventListener('pointermove', e => { if (drag) seek(e); });
+  tl.addEventListener('pointerup', () => drag = false);
+})();
+
+// ---------- menu UI ----------
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+function openTab(name){
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + name));
+  renderMenu();
+}
+document.getElementById('senschip').onclick = () => openTab('settings');
+document.getElementById('startroutine').onclick = () => {
+  const plan = todaysPlan();
+  routine = {list:plan.items.map(i => i.id), idx:0, results:[], plan:plan.focus.length ? plan : null};
+  startDrill(routine.list[0]);
+};
+document.getElementById('stdroutine').onclick = () => { routine = {list:ROUTINE.slice(), idx:0, results:[]}; startDrill(ROUTINE[0]); };
+
+const cm360 = () => 360 / (S.sens * YAW) / S.dpi * 2.54;
+function renderMenu(){
+  document.getElementById('senschip').innerHTML = `Sens <b>${S.sens}</b> · <b>${S.dpi}</b> DPI · <b>${cm360().toFixed(1)}</b> cm/360 · FOV <b>${S.fov}</b>`;
+  const bl = document.getElementById('blocked');
+  bl.textContent = BLOCKED_MSG; bl.style.display = lockBlocked() ? 'block' : 'none';
+  document.getElementById('firstrun').style.display = firstRun && !localStorage.getItem('dlat.touched') ? 'block' : 'none';
+  renderPlanCard();
+  document.getElementById('drillgrid').innerHTML = DRILLS.map(d => `
+    <div class="card drill">
+      <div class="cat">${d.cat}</div><h3>${d.name}</h3><p>${d.desc}</p>
+      <div class="foot"><span>${d.sandbox ? '' : 'Best: <b>' + fmtScore(d.id, best(d.id)) + '</b>'}</span>
+      <button class="btn small" data-play="${d.id}">${d.sandbox ? 'Open' : 'Play'}</button></div>
+    </div>`).join('');
+  document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => { routine = null; startDrill(b.dataset.play); });
+  // replays
+  const reps = HISTORY.filter(r => r.replay).slice().reverse();
+  document.getElementById('replaybody').innerHTML = reps.length ? reps.map(r => `
+    <tr><td>${new Date(r.date).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</td>
+    <td><b>${drillById(r.drill).name}</b><div class="note">${['Easy', 'Normal', 'Hard'][r.difficulty]} · ${r.duration}s · sens ${r.sens}</div></td>
+    <td>${fmtScore(r.drill, r.score)}</td><td class="note">${r.an ? insightLine(r.an) : '–'}</td>
+    <td style="white-space:nowrap"><button class="btn tiny" data-watch="${r.id}">Watch</button>
+    <button class="btn ghost tiny" data-pin="${r.id}">${r.pinned ? 'Unpin' : 'Pin'}</button>
+    <button class="btn ghost tiny" data-exp="${r.id}">Export</button>
+    <button class="btn ghost tiny" data-del="${r.id}">Delete</button></td></tr>`).join('')
+    : '<tr><td colspan="5" class="note">No replays yet. Play any drill and it will be recorded automatically.</td></tr>';
+  document.querySelectorAll('[data-watch]').forEach(b => b.onclick = () => openReplayById(b.dataset.watch));
+  document.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => { const r = HISTORY.find(x => x.id === b.dataset.pin); r.pinned = !r.pinned; saveHistory(); pruneReplays(); renderMenu(); });
+  document.querySelectorAll('[data-exp]').forEach(b => b.onclick = async () => { const rep = await RDB.get(b.dataset.exp).catch(() => null); if (rep) rpExport(rep); else alert('This replay is no longer stored.'); });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!confirm('Delete this replay? Its score stays in your history.')) return;
+    const r = HISTORY.find(x => x.id === b.dataset.del); r.replay = false; r.pinned = false; saveHistory();
+    try { await RDB.del(r.id); } catch(e){} renderMenu();
+  });
+  // progress
+  const days = new Set(HISTORY.map(r => dayKey(r.date)));
+  document.getElementById('topstats').innerHTML = [
+    [streak() + ' days', 'Routine streak'], [ROUTINES.length, 'Routines completed'], [HISTORY.length, 'Drills played'], [days.size, 'Days trained']
+  ].map(([v, l]) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+  renderTrends();
+  renderWithinRun();
+  document.getElementById('progressnote').textContent = `Showing ${['Easy', 'Normal', 'Hard'][S.difficulty]} difficulty, ${S.duration}s drills. Change these in Settings to see other runs. Tracking drills score % time on target; click drills score hits × accuracy.`;
+  document.getElementById('progbody').innerHTML = DRILLS.filter(d => !d.sandbox).map(d => {
+    const r = recs(d.id), last = r.length ? r[r.length - 1].score : null;
+    return `<tr><td><b>${d.name}</b><div class="note">${d.cat}</div></td><td>${fmtScore(d.id, best(d.id))}</td><td>${fmtScore(d.id, last)}</td><td>${fmtScore(d.id, avgLast(d.id, 7))}</td><td>${r.length}</td><td>${spark(r.slice(-30).map(x => x.score))}</td></tr>`;
+  }).join('');
+  document.querySelectorAll('[data-k]').forEach(el => {
+    const v = S[el.dataset.k];
+    if (el.type === 'checkbox') el.checked = !!v; else if (document.activeElement !== el) el.value = v;
+  });
+  document.getElementById('cm360').textContent = cm360().toFixed(2) + ' cm';
+  document.getElementById('degcount').textContent = (S.sens * YAW).toFixed(4) + '°';
+  drawPreview();
+}
+function spark(vals){
+  if (vals.length < 2) return '<span class="note">Play more to see a trend</span>';
+  const w = 160, h = 36, mn = Math.min(...vals), mx = Math.max(...vals), rg = mx - mn || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - 3 - (v - mn) / rg * (h - 6)).toFixed(1)}`).join(' ');
+  const lx = w, ly = h - 3 - (vals[vals.length - 1] - mn) / rg * (h - 6);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible"><polyline points="${pts}" fill="none" stroke="#f0a83a" stroke-width="2" stroke-linejoin="round"/><circle cx="${lx}" cy="${ly}" r="3" fill="#f0a83a"/></svg>`;
+}
+function drawPreview(){
+  const c = document.getElementById('chprev'), x = c.getContext('2d');
+  x.fillStyle = '#2a3038'; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#4a5260'; x.fillRect(0, c.height*0.62, c.width, c.height);
+  drawCrosshair(x, c.width/2, c.height/2);
+}
+document.querySelectorAll('[data-k]').forEach(el => {
+  el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'color' ? 'change' : 'input', () => {
+    const k = el.dataset.k; let v;
+    if (el.type === 'checkbox') v = el.checked;
+    else if (el.type === 'number' || el.type === 'range' || k === 'duration' || k === 'difficulty'){ v = parseFloat(el.value); if (!isFinite(v) || v <= 0 && k !== 'difficulty' && k !== 'volume' && k !== 'chLen' && k !== 'chGap') return; }
+    else v = el.value;
+    S[k] = v; saveSettings(); localStorage.setItem('dlat.touched', '1'); renderMenu();
+    if ((k === 'volume' || k === 'sound') && S.sound){ clearTimeout(window.__pv); window.__pv = setTimeout(() => { combo = 0; sHit(); setTimeout(sHit, 180); setTimeout(sCrit, 360); setTimeout(() => { combo = 0; }, 400); }, 150); }
+  });
+  if (el.type === 'color') el.addEventListener('input', () => { S[el.dataset.k] = el.value; drawPreview(); });
+});
+document.getElementById('export').onclick = () => {
+  const blob = new Blob([JSON.stringify({settings:S, history:HISTORY, routines:ROUTINES}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'deadeye-history.json'; a.click();
+};
+document.getElementById('resetdata').onclick = async () => {
+  if (confirm('Delete all saved scores, routine history and replays? This cannot be undone.')){
+    for (const r of HISTORY) if (r.replay){ try { await RDB.del(r.id); } catch(e){} }
+    HISTORY = []; ROUTINES = []; saveHistory(); saveRoutines(); renderMenu();
+  }
+};
+
+show('menu');
+if (firstRun) openTab('settings'); else renderMenu();
+setTimeout(backfillProfiles, 500);
+</script>
+</body>
+</html>

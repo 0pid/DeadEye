@@ -117,6 +117,11 @@
   .chart .tip i,.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
   .legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin:2px 0 2px}
   .ctitle{font-size:12px;color:var(--text);margin:10px 0 2px;font-weight:600}
+  .duel{margin:6px 0 2px}
+  .duel th,.duel td{padding:5px 8px;font-size:13px}
+  .duel td:not(:first-child),.duel th:not(:first-child){text-align:right}
+  .duel td.win{color:var(--good);font-weight:700}
+  .duelv{font-size:13px;margin:6px 0 12px;text-align:left}
   .tag.over{background:#3a2316;color:#ffb27a}.tag.under{background:#1d2a3a;color:#8cc4ff}.tag.on{background:#1b3324;color:#8be0a4}
 </style>
 </head>
@@ -152,6 +157,7 @@
         <button class="btn ghost small" id="stdroutine" title="Play the standard 8-drill routine instead of today's plan">Standard routine</button>
       </div>
     </div>
+    <div class="card" id="chalcard" style="margin-bottom:22px;display:none"></div>
     <div class="grid" id="drillgrid"></div>
   </section>
 
@@ -222,6 +228,7 @@
         <div class="row"><label>Sounds</label><input type="checkbox" data-k="sound"></div>
         <div class="row"><label>Volume</label><input type="range" min="0" max="1" step="0.05" data-k="volume"></div>
         <div class="row"><label>Invert Y</label><input type="checkbox" data-k="invertY"></div>
+        <div class="row"><label>Your name (shown on challenges)</label><input type="text" maxlength="24" data-k="name" placeholder="Player"></div>
       </div>
       <div class="card">
         <h3>Crosshair</h3>
@@ -272,14 +279,16 @@
   <div class="score" id="res-score"></div>
   <div class="pb" id="res-pb"></div>
   <div class="lines" id="res-lines"></div>
+  <div id="res-duel"></div>
   <div class="resnotes" id="res-notes"></div>
   <div class="btns">
     <button class="btn" id="res-next">Next</button>
     <button class="btn ghost" id="res-retry">Retry</button>
     <button class="btn ghost" id="res-replay">Watch replay</button>
+    <button class="btn ghost" id="res-share">Share / challenge</button>
     <button class="btn ghost" id="res-menu">Menu</button>
   </div>
-  <div class="keys"><kbd>Space</kbd> / click: <span id="res-spacelbl">next</span> · <kbd>R</kbd> retry · <kbd>V</kbd> replay · <kbd>Esc</kbd> free the mouse</div>
+  <div class="keys"><kbd>Space</kbd> / click: <span id="res-spacelbl">next</span> · <kbd>R</kbd> retry · <kbd>V</kbd> replay · <kbd>C</kbd> share · <kbd>Esc</kbd> free the mouse</div>
 </div></div>
 
 <div class="overlay" id="ov-routine"><div class="modal" style="min-width:520px">
@@ -290,21 +299,41 @@
   <div class="btns"><button class="btn" id="rd-menu">Back to menu</button></div>
 </div></div>
 
+<div class="overlay" id="ov-chal"><div class="modal" style="min-width:460px">
+  <div id="ch-body"></div>
+  <div class="btns"><button class="btn" id="ch-play">Play challenge</button><button class="btn ghost" id="ch-close">Close</button></div>
+</div></div>
+
+<div class="overlay" id="ov-share"><div class="modal" style="max-width:700px;width:92vw">
+  <h2>Share this run</h2>
+  <div class="row" style="justify-content:center;margin:4px 0 12px"><label for="sh-name">Your name</label><input type="text" id="sh-name" maxlength="24" placeholder="Player" style="width:180px"></div>
+  <img id="sh-img" alt="Result card for this run" style="width:100%;border-radius:10px;border:1px solid var(--line);display:block">
+  <div class="btns" style="margin:12px 0 4px"><button class="btn" id="sh-copyimg">Copy image</button><button class="btn ghost" id="sh-dl">Download PNG</button></div>
+  <h3 style="margin:16px 0 4px;font-size:15px;text-align:left">Challenge link</h3>
+  <p class="note" style="text-align:left;margin:0 0 8px" id="sh-linknote"></p>
+  <div style="display:flex;gap:8px"><input type="text" id="sh-link" readonly style="flex:1;width:auto"><button class="btn" id="sh-copylink">Copy link</button></div>
+  <div class="note" id="sh-status" style="min-height:18px;margin-top:8px"></div>
+  <div class="btns" style="margin-top:6px"><button class="btn ghost" id="sh-close">Close</button></div>
+</div></div>
+
 <script>
 'use strict';
 // ---------- constants & storage ----------
+const $ = id => document.getElementById(id);
 const DEG = Math.PI / 180;
 const YAW = 0.044;           // Deadlock: degrees per mouse count at sensitivity 1
 const FLOOR = -1.7;          // eye height above floor (m)
 const KEEP_REPLAYS = 50;
 const DEFAULTS = {sens:1, dpi:800, raw:true, fov:90, fovMode:'source43', duration:60, difficulty:1,
-  targetColor:'#ff5a3c', sound:true, volume:0.4, invertY:false,
+  targetColor:'#ff5a3c', sound:true, volume:0.4, invertY:false, name:'',
   chColor:'#3cf0c8', chLen:6, chGap:4, chThick:2, chDot:false, chOutline:true};
 const firstRun = !localStorage.getItem('dlat.settings');
 let S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('dlat.settings') || '{}'));
 let HISTORY = JSON.parse(localStorage.getItem('dlat.history') || '[]');
 let ROUTINES = JSON.parse(localStorage.getItem('dlat.routines') || '[]');
-const saveSettings = () => localStorage.setItem('dlat.settings', JSON.stringify(S));
+// during a challenge, difficulty, length and FOV are borrowed from the challenger; CH_BAK holds yours so they are never overwritten
+let CH = null, CH_BAK = null;
+const saveSettings = () => localStorage.setItem('dlat.settings', JSON.stringify(Object.assign({}, S, CH_BAK || {})));
 const saveHistory = () => localStorage.setItem('dlat.history', JSON.stringify(HISTORY));
 const saveRoutines = () => localStorage.setItem('dlat.routines', JSON.stringify(ROUTINES));
 const dayKey = d => { d = new Date(d); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
@@ -332,8 +361,16 @@ const RDB = {
 };
 
 // ---------- math ----------
-const rand = (a, b) => a + Math.random() * (b - a);
-const sign = () => Math.random() < .5 ? -1 : 1;
+// Target randomness comes from seeded streams: each spawned target gets its own stream from (run seed, spawn number)
+// and keeps it for its movement, so the same seed gives the same targets no matter how you play.
+let RNG = Math.random;
+const rand = (a, b) => a + RNG() * (b - a);
+const sign = () => RNG() < .5 ? -1 : 1;
+function mulberry32(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function mix32(a, b){ let h = Math.imul(a ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul((b + 0x632BE5AB) | 0, 0xC2B2AE35); h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 12; return h >>> 0; }
+function nextStream(){ RNG = mulberry32(mix32(g.seed, ++g.sn)); return RNG; }
+const newSeed = () => (Math.random() * 4294967296) >>> 0;
+const SIM_DT = 1 / 240;   // targets move in fixed steps so their paths don't depend on frame rate
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
@@ -485,8 +522,8 @@ function sBest(){
 // ---------- target factories ----------
 let g = null; // current game state
 let targetSeq = 0;
-function sphere(p, r, extra){ return Object.assign({id:++targetSeq, kind:'sphere', p, r, born:g.t, lit:0}, extra || {}); }
-function hero(x, z, extra){ return Object.assign({id:++targetSeq, kind:'hero', p:[x, FLOOR, z], bodyR:0.32*SZ(), headR:0.2*SZ(), born:g.t, lit:0, vx:0, vy:0, vz:0, timer:0}, extra || {}); }
+function sphere(p, r, extra){ return Object.assign({id:++targetSeq, kind:'sphere', p, r, born:g.t, lit:0, rng:RNG}, extra || {}); }
+function hero(x, z, extra){ return Object.assign({id:++targetSeq, kind:'hero', p:[x, FLOOR, z], bodyR:0.32*SZ(), headR:0.2*SZ(), born:g.t, lit:0, vx:0, vy:0, vz:0, timer:0, rng:RNG}, extra || {}); }
 function spawnApart(yr, pr, dist, minSep){
   let p;
   for (let i = 0; i < 40; i++){
@@ -496,6 +533,7 @@ function spawnApart(yr, pr, dist, minSep){
   return p;
 }
 function strafe(t, dt, minX, maxX, spd, intv){
+  if (t.rng) RNG = t.rng;
   t.timer -= dt;
   if (t.timer <= 0){ t.timer = rand(intv[0], intv[1]); t.vx = sign() * rand(spd[0], spd[1]) * SP(); }
   t.p[0] += t.vx * dt;
@@ -503,12 +541,13 @@ function strafe(t, dt, minX, maxX, spd, intv){
   if (t.p[0] > maxX){ t.p[0] = maxX; t.vx = -Math.abs(t.vx); }
 }
 function angWander(t, dt, spd, intv, dash, yr, pr){
+  if (t.rng) RNG = t.rng;
   t.timer -= dt; t.dashT = Math.max(0, (t.dashT || 0) - dt);
   if (t.timer <= 0){
     t.timer = rand(intv[0], intv[1]);
     const a = rand(0, Math.PI*2), m = rand(spd[0], spd[1]) * SP();
     t.vy = Math.cos(a) * m; t.vp = Math.sin(a) * m * 0.6;
-    if (dash && Math.random() < 0.25) t.dashT = 0.22;
+    if (dash && RNG() < 0.25) t.dashT = 0.22;
   }
   const k = t.dashT > 0 ? 3.5 : 1;
   t.ay += t.vy * k * dt; t.ap += t.vp * k * dt;
@@ -630,14 +669,14 @@ const DRILLS = [
    desc:'A hero that strafes, jumps, double-jumps and air-dashes. Hold fire and track it. Trains the vertical tracking you need against jumping heroes and zipline drops.',
    setup(g){ g.targets.push(hero(0, 15, {jt:0.6, dj:false})); },
    update(g, dt){
-     const t = g.targets[0];
+     const t = g.targets[0]; RNG = t.rng;
      const grounded = t.p[1] <= FLOOR + 1e-4;
      t.jt -= dt;
-     if (grounded && t.jt <= 0){ t.vy = rand(6, 8.5); t.jt = rand(0.5, 1.5); t.dj = Math.random() < 0.45; }
+     if (grounded && t.jt <= 0){ t.vy = rand(6, 8.5); t.jt = rand(0.5, 1.5); t.dj = RNG() < 0.45; }
      if (!grounded){
        t.vy -= 18 * dt;
        if (t.dj && t.vy < 1){ t.vy = rand(5.5, 7.5); t.dj = false; }
-       if (Math.random() < dt * 0.5){ t.vx = sign() * 10 * SP(); t.timer = 0.22; }
+       if (RNG() < dt * 0.5){ t.vx = sign() * 10 * SP(); t.timer = 0.22; }
      }
      t.p[1] += t.vy * dt; if (t.p[1] < FLOOR){ t.p[1] = FLOOR; t.vy = 0; }
      strafe(t, dt, -7, 7, [3, 6], [0.2, 0.9]);
@@ -652,6 +691,11 @@ const DRILLS = [
    fire(g, hit){ clickFire(g, hit, g => this.spawn(g)); },
    result:clickResult},
 ];
+// every spawn and setup draws from a fresh seeded stream
+for (const d of DRILLS){
+  if (d.spawn){ const f = d.spawn; d.spawn = function(g){ nextStream(); return f.call(this, g); }; }
+  const st = d.setup; d.setup = function(g){ nextStream(); return st.call(this, g); };
+}
 const ROUTINE = ['grid', 'micro', 'wide', 'strafe', 'headshot', 'dash', 'switch', 'air'];
 const drillById = id => DRILLS.find(d => d.id === id);
 
@@ -1181,7 +1225,7 @@ let state = 'menu', drill = null, routine = null, locked = false, rawActive = fa
 const dur = () => drill.sandbox ? Infinity : S.duration;
 
 function newGame(){
-  g = {t:0, countdown:3, targets:[], hitmark:null, tick:0, streak:0, frameNow:0,
+  g = {t:0, countdown:3, targets:[], hitmark:null, tick:0, streak:0, frameNow:0, seed:CH ? CH.e.s : newSeed(), sn:0, acc:0,
        stats:{shots:0, hits:0, head:0, body:0, kills:0, onTime:0, heldTime:0, bestStreak:0, ttk:[]}};
   cam.yaw = 0; cam.pitch = 0; combo = 0;
   drill.setup(g);
@@ -1255,11 +1299,14 @@ cv.addEventListener('mousedown', e => {
 });
 addEventListener('mouseup', e => { if (e.button === 0) mouseDown = false; });
 addEventListener('keydown', e => {
+  if ($('ov-share').classList.contains('on')){ if (e.code === 'Escape') closeShare(); return; }
+  if ($('ov-chal').classList.contains('on')){ if (e.code === 'Escape') $('ov-chal').classList.remove('on'); return; }
   if (state === 'replay'){ rpKey(e); return; }
   if (state === 'results'){
     if (e.code === 'Space' || e.code === 'Enter'){ e.preventDefault(); primary(); }
     else if (e.code === 'KeyR') startDrill(drill.id);
     else if (e.code === 'KeyV') watchLast();
+    else if (e.code === 'KeyC') shareLast();
   } else if ((state === 'running' || state === 'countdown') && e.code === 'KeyR'){ newGame(); state = 'countdown'; }
 });
 
@@ -1270,12 +1317,17 @@ function endDrill(){
   const date = new Date().toISOString();
   let rep = null, an = null;
   if (REC){
-    rep = recFinish({id, drill:drill.id, date, score:r.score, difficulty:S.difficulty, duration:S.duration, sens:S.sens, dpi:S.dpi, fov:S.fov, fovMode:S.fovMode});
+    rep = recFinish({id, drill:drill.id, date, score:r.score, difficulty:S.difficulty, duration:S.duration, sens:S.sens, dpi:S.dpi, fov:S.fov, fovMode:S.fovMode, seed:g.seed});
+    if (CH && CH.e.ghost) rep.ghost = {name:CH.e.opp.name, g:CH.e.ghost};
     try { an = analyze(rep); } catch(err){ console.error(err); }
     REC = null;
   }
   const rec = {id, drill:drill.id, date, score:r.score, acc:r.acc, difficulty:S.difficulty, duration:S.duration, sens:S.sens,
-               replay:!!rep, an:an ? packAn(an) : null};
+               replay:!!rep, an:an ? packAn(an) : null,
+               seed:g.seed, fov:S.fov, fovMode:S.fovMode, pb:prevBest != null && r.score > prevBest};
+  rec.ck = [rec.drill, rec.seed, rec.duration, rec.difficulty, rec.fov, rec.fovMode].join('|');
+  rec.duel = duelStats(drill.id, g.stats, rec.an);
+  if (CH){ rec.vs = CH.e.opp.name; rec.vsSc = CH.e.opp.sc; }
   HISTORY.push(rec); saveHistory();
   if (rep){
     lastRep = {rep, an};
@@ -1287,7 +1339,9 @@ function endDrill(){
   state = 'results'; resultsAt = performance.now();
   // results UI
   const last = routine && routine.idx === routine.list.length - 1;
-  document.getElementById('res-step').textContent = routine ? `Daily routine · ${routine.idx + 1} / ${routine.list.length}` : drill.cat;
+  document.getElementById('res-step').textContent = routine ? `Daily routine · ${routine.idx + 1} / ${routine.list.length}` : CH ? `Challenge vs ${CH.e.opp.name}` : drill.cat;
+  $('res-duel').innerHTML = CH ? duelHTML(drill.id, {name:'You', sc:r.score, st:rec.duel}, CH.e.opp) : '';
+  $('res-share').textContent = CH ? 'Send result back' : 'Share / challenge';
   document.getElementById('res-name').textContent = drill.name;
   document.getElementById('res-score').textContent = fmtScore(drill.id, r.score);
   const pb = document.getElementById('res-pb');
@@ -1304,10 +1358,11 @@ function endDrill(){
     }
   }
   document.getElementById('res-notes').innerHTML = focHTML + (an ? notesHTML(an.notes.filter(x => x.type !== 'info').slice(0, focHTML ? 1 : 2)) : '');
-  const lbl = routine ? (last ? 'Finish routine' : 'Next: ' + drillById(routine.list[routine.idx + 1]).name) : 'Play again';
+  const lbl = routine ? (last ? 'Finish routine' : 'Next: ' + drillById(routine.list[routine.idx + 1]).name) : CH ? 'Try again' : 'Play again';
   document.getElementById('res-next').textContent = lbl;
   document.getElementById('res-spacelbl').textContent = lbl.toLowerCase();
   document.getElementById('res-replay').style.display = rep ? '' : 'none';
+  $('res-retry').style.display = CH && !routine ? 'none' : '';
   document.getElementById('ov-results').classList.add('on');
   if (r.score > (prevBest ?? -1)) setTimeout(sBest, 120);
 }
@@ -1338,7 +1393,7 @@ function finishRoutine(){
   routine = null;
 }
 function toMenu(){
-  state = 'menu'; routine = null; hideOverlays(); RP = null;
+  state = 'menu'; routine = null; hideOverlays(); RP = null; endChal(); SH = null;
   gameEl.classList.remove('replay');
   if (document.pointerLockElement) document.exitPointerLock();
   show('menu'); renderMenu();
@@ -1352,6 +1407,7 @@ document.getElementById('quit').onclick = toMenu;
 document.getElementById('res-next').onclick = primary;
 document.getElementById('res-retry').onclick = () => startDrill(drill.id);
 document.getElementById('res-replay').onclick = () => watchLast();
+document.getElementById('res-share').onclick = () => shareLast();
 document.getElementById('res-menu').onclick = toMenu;
 document.getElementById('rd-menu').onclick = toMenu;
 
@@ -1364,7 +1420,7 @@ function frame(now){
     if (state === 'countdown' && locked){ g.countdown -= dt; if (g.countdown <= 0){ state = 'running'; g.frameNow = now; } }
     else if (state === 'running' && locked){
       g.t += dt; g.frameNow = now;
-      if (drill.update) drill.update(g, dt);
+      if (drill.update){ g.acc += dt; while (g.acc >= SIM_DT - 1e-9){ drill.update(g, SIM_DT); g.acc -= SIM_DT; } }
       const hit = castRay();
       if (drill.type === 'track'){
         const st = g.stats;
@@ -1474,6 +1530,7 @@ function render(){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   setupView();
   drawScene(g.targets, {hp:drill.hp});
+  if (CH && CH.G && drill.type === 'track' && state === 'running'){ const q = ghostAt(CH.G, g.t); drawGhostMark(q.yaw, q.pitch, CH.e.opp.name); }
   drawCrosshair(ctx, W/2, H/2);
   if (g.hitmark) drawHitmark(g.hitmark);
   drawHUD();
@@ -1524,7 +1581,7 @@ function drawHUD(){
   ctx.textAlign = 'left'; ctx.fillStyle = '#e8e6e1'; ctx.font = '700 18px Segoe UI';
   ctx.fillText(drill.name, 20, 18);
   ctx.font = '13px Segoe UI'; ctx.fillStyle = '#9aa0aa';
-  ctx.fillText((routine ? `Routine ${routine.idx + 1}/${routine.list.length} · ` : '') + ['Easy', 'Normal', 'Hard'][S.difficulty] + ` · sens ${S.sens} · ${S.dpi} DPI`, 20, 42);
+  ctx.fillText((routine ? `Routine ${routine.idx + 1}/${routine.list.length} · ` : CH ? `Challenge vs ${CH.e.opp.name} · ` : '') + ['Easy', 'Normal', 'Hard'][S.difficulty] + ` · sens ${S.sens} · ${S.dpi} DPI`, 20, 42);
   ctx.fillText(`Yaw ${(((cam.yaw % 360) + 360) % 360).toFixed(1)}°  (turned ${cam.yaw.toFixed(1)}°)`, 20, 60);
   if (!rawActive){ ctx.fillStyle = '#f3c98a'; ctx.fillText('Raw input off: Windows pointer speed and acceleration apply', 20, 78); }
   ctx.fillStyle = '#9aa0aa'; ctx.fillText('R restart · Esc pause' + (REC ? ' · recording' : ''), 20, H - 30);
@@ -1536,6 +1593,17 @@ function drawHUD(){
   else if (drill.type === 'track'){ main = g.t > 0 ? pct(st.onTime / Math.max(g.t, 0.001)) : '–'; subl = 'on target'; }
   else { main = `${st.hits} hits`; subl = `${st.shots ? pct(st.hits/st.shots) : '–'} acc`; }
   ctx.fillText(main, W - 20, 18); ctx.font = '13px Segoe UI'; ctx.fillStyle = '#9aa0aa'; ctx.fillText(subl, W - 20, 46);
+  if (CH){
+    const nm = CH.e.opp.name, kind = ghostKind(drill.id);
+    ctx.font = '600 14px Segoe UI';
+    if (CH.G && state === 'running'){
+      const q = ghostAt(CH.G, g.t), mine = kind === 'on' ? st.onTime : kind === 'crits' ? st.head : kind === 'kills' ? st.kills : st.hits;
+      const theirs = kind === 'on' ? q.c / 100 : q.c, ahead = mine >= theirs;
+      const val = kind === 'on' ? pct(theirs / Math.max(g.t, 0.001)) : Math.round(theirs);
+      ctx.fillStyle = C_REF; ctx.fillText(`${nm}'s ghost: ${val}`, W - 20, 68);
+      ctx.font = '12px Segoe UI'; ctx.fillStyle = ahead ? '#6be08a' : '#ff6b5a'; ctx.fillText(ahead ? 'You are ahead' : 'You are behind', W - 20, 88);
+    } else { ctx.fillStyle = C_REF; ctx.fillText(`${nm}: ${fmtScore(drill.id, CH.e.opp.sc)}`, W - 20, 68); }
+  }
 
   if (!drill.sandbox){
     const rem = Math.max(0, S.duration - g.t);
@@ -1548,6 +1616,11 @@ function drawHUD(){
     ctx.fillText(locked ? Math.ceil(g.countdown) : '', W/2, H/2 - 110);
     ctx.font = '15px Segoe UI'; ctx.fillStyle = '#e8e6e1';
     ctx.fillText(locked ? (drill.type === 'track' ? 'Hold left mouse to fire' : 'Click targets to shoot') : 'Click to lock the mouse', W/2, H/2 - 60);
+    if (CH){
+      ctx.font = '700 16px Segoe UI'; ctx.fillStyle = C_REF; ctx.fillText(`Beat ${CH.e.opp.name}: ${fmtScore(drill.id, CH.e.opp.sc)}`, W/2, H/2 + 56);
+      ctx.font = '14px Segoe UI'; ctx.fillStyle = '#e8e6e1';
+      ctx.fillText(CH.G ? (drill.type === 'track' ? 'The blue ring is their crosshair from the same run' : 'Their hit count updates live, top right') : 'Same targets as their run', W/2, H/2 + 80);
+    }
   }
   const foc = currentFocus();
   if (foc){
@@ -1815,7 +1888,6 @@ async function backfillProfiles(){
 
 // ================= REPLAY VIEWER =================
 let RP = null;
-const $ = id => document.getElementById(id);
 function watchLast(){ if (lastRep) openReplay(lastRep.rep, lastRep.an, 'results'); }
 async function openReplayById(id){
   let rep; try { rep = await RDB.get(id); } catch(e){}
@@ -1903,6 +1975,10 @@ function renderReplay(){
     ctx.beginPath(); ctx.moveTo(a.p[0], a.p[1]); ctx.lineTo(b.p[0], b.p[1]); ctx.stroke();
   }
   if (R.zoom >= 2 || R.trail <= 1){ ctx.fillStyle = 'rgba(255,255,255,.55)'; for (const q of pts) if (q) ctx.fillRect(q.p[0] - 1, q.p[1] - 1, 2, 2); }
+  if (rep.ghost){
+    if (R.G === undefined){ R.G = null; ghostDecode(rep.ghost.g).then(G => { if (RP === R) R.G = G; }).catch(() => {}); }
+    if (R.G) drawGhostTrail(R);
+  }
   // shots
   for (const s of rep.shots){
     if (s.t > R.t || s.t < R.t - 1.5) continue;
@@ -1925,6 +2001,7 @@ function renderReplay(){
   ctx.fillText(`Crosshair speed ${Math.round(R.speedA[i])}°/s`, 20, 64);
   ctx.fillText(isNaN(err) ? '' : `Distance from target ${fdeg(err)} (target radius ${fdeg(ar)})`, 20, 82);
   if (cur.flags & 1){ ctx.fillStyle = '#f0a83a'; ctx.fillText('FIRING', 20, 100); }
+  if (rep.ghost && R.G){ ctx.fillStyle = C_REF; ctx.fillText(`Blue: ${rep.ghost.name}'s ghost (their crosshair in the same run)`, 20, 136); }
   const e = rpCurEng();
   if (e){
     ctx.fillStyle = '#9aa0aa';
@@ -2116,6 +2193,392 @@ document.querySelectorAll('#rp-bar select').forEach(s => s.addEventListener('cha
   tl.addEventListener('pointerup', () => drag = false);
 })();
 
+// ================= CHALLENGES, GHOSTS & SHARE CARDS =================
+// A challenge link carries the run's seed and settings, the sender's score and stats, and (if it fits) a compressed ghost:
+// their crosshair path plus their running score. Everything lives in the link's #fragment, so no server is needed.
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const SHARE_BASE = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://opiddeadeye.vercel.app/';
+const LINK_MAX = 1800;   // Discord's message limit is 2000 characters
+const FOV_TXT = {source43:'Source-style', horizontal:'horizontal', vertical:'vertical'};
+const b64u = {
+  enc(b){ let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  dec(str){ const s = atob(str.replace(/-/g, '+').replace(/_/g, '/')), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; },
+};
+async function zip(bytes, inflate){
+  const cs = inflate ? new DecompressionStream('deflate-raw') : new CompressionStream('deflate-raw');
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(cs)).arrayBuffer());
+}
+function vwrite(out, n){ let z = n < 0 ? -n * 2 - 1 : n * 2; while (z >= 128){ out.push((z % 128) | 128); z = Math.floor(z / 128); } out.push(z); }
+function vreader(b){
+  let i = 0;
+  return () => { let n = 0, m = 1, c; do { if (i >= b.length) throw new Error('ghost data ends early'); c = b[i++]; n += (c & 127) * m; m *= 128; } while (c & 128); return n % 2 ? -(n + 1) / 2 : n / 2; };
+}
+
+// ---- head-to-head stats ----
+const DUEL_DEF = {
+  hits:['Hits', 'hi', v => Math.round(v)], crits:['Crits', 'hi', v => Math.round(v)], kills:['Kills', 'hi', v => Math.round(v)],
+  acc:['Accuracy', 'hi', pct0], critRate:['Crit rate', 'hi', pct0], ttk:['Avg time to kill', 'lo', fms], react:['Reaction time', 'lo', fms],
+  over:['Overshoot', 'lo', pct0], streak:['Longest streak', 'hi', v => v.toFixed(2) + ' s'], lag:['Off the target\'s pace', 'lo', fms],
+};
+function duelStats(id, st, an){
+  const d = drillById(id), o = {};
+  if (d.type === 'click'){
+    if (id === 'headshot'){ const h = st.head + st.body; o.crits = st.head; o.critRate = h ? st.head / h : 0; o.acc = st.shots ? h / st.shots : 0; }
+    else { o.hits = st.hits; o.acc = st.shots ? st.hits / st.shots : 0; }
+    o.ttk = avg(st.ttk); if (an){ o.react = an.react; o.over = an.overRate; }
+  } else if (d.hp){ o.kills = st.kills; o.acc = st.heldTime ? st.onTime / st.heldTime : 0; o.ttk = avg(st.ttk); if (an) o.react = an.revReact; }
+  else { o.acc = st.heldTime ? st.onTime / st.heldTime : 0; o.streak = st.bestStreak; if (an){ o.lag = an.lagMs == null ? null : Math.abs(an.lagMs); o.react = an.revReact; } }
+  for (const k in o) o[k] = o[k] == null || !isFinite(o[k]) ? null : Math.round(o[k] * 1000) / 1000;
+  return o;
+}
+function duelHTML(id, me, them){
+  const rows = [['score', 'Score', 'hi', v => fmtScore(id, v), me.sc, them.sc]];
+  for (const k in DUEL_DEF){
+    const a = me.st ? me.st[k] : null, b = them.st ? them.st[k] : null;
+    if (a == null && b == null) continue;
+    rows.push([k, ...DUEL_DEF[k], a, b]);
+  }
+  let wm = 0, wt = 0;
+  const tr = rows.map(([k, l, dir, f, a, b]) => {
+    let cm = '', ct = '';
+    if (a != null && b != null && a !== b){
+      const meWins = dir === 'hi' ? a > b : a < b;
+      if (meWins){ cm = 'win'; if (k !== 'score') wm++; } else { ct = 'win'; if (k !== 'score') wt++; }
+    }
+    const cell = (v, c) => `<td class="${c}">${c ? '✓ ' : ''}${v == null ? '–' : f(v)}</td>`;
+    return `<tr><td>${l}</td>${cell(a, cm)}${cell(b, ct)}</tr>`;
+  }).join('');
+  const nm = esc(them.name), by = v => isPctDrill(id) ? `${v.toFixed(1)} points` : Math.round(v).toLocaleString();
+  const verdict = me.sc === them.sc ? 'Dead even on score.' : me.sc > them.sc ? `<b class="up">You win</b> by ${by(me.sc - them.sc)}.` : `<b class="down">${nm} wins</b> by ${by(them.sc - me.sc)}.`;
+  return `<table class="duel"><thead><tr><th></th><th>You</th><th>${nm}</th></tr></thead><tbody>${tr}</tbody></table>
+    <div class="duelv">${verdict}${wm + wt ? ` You won ${wm} of the ${wm + wt} other stats that differ.` : ''}</div>`;
+}
+
+// ---- ghost: crosshair path + running score, sampled hz times a second ----
+const ghostKind = id => id === 'headshot' ? 'crits' : drillById(id).hp ? 'kills' : drillById(id).type === 'track' ? 'on' : 'hits';
+function ghostSamples(rep, hz){
+  const F = rep.frames, n = F.length / 4, kind = ghostKind(rep.drill), N = Math.floor(rep.duration * hz) + 1;
+  const ev = kind === 'hits' ? rep.shots.filter(s => s.tid).map(s => s.t) : kind === 'crits' ? rep.shots.filter(s => s.part === 'head').map(s => s.t)
+    : kind === 'kills' ? rep.kills.map(k => k.t) : null;
+  const Y = [], P = [], C = []; let fi = 0, ei = 0, cum = 0;
+  for (let k = 0; k < N; k++){
+    const t = k / hz;
+    while (fi < n - 1 && F[(fi + 1) * 4] <= t){ fi++; if (!ev && (F[fi*4+3] & 3) === 3) cum += F[fi*4] - F[(fi-1)*4]; }
+    const j = Math.min(fi + 1, n - 1), t0 = F[fi*4], t1 = F[j*4], f = t1 > t0 ? clamp((t - t0) / (t1 - t0), 0, 1) : 0;
+    Y.push(F[fi*4+1] + (F[j*4+1] - F[fi*4+1]) * f); P.push(F[fi*4+2] + (F[j*4+2] - F[fi*4+2]) * f);
+    if (ev){ while (ei < ev.length && ev[ei] <= t) ei++; C.push(ei); } else C.push(Math.round(cum * 100));
+  }
+  return {Y, P, C};
+}
+// angles in 0.1° steps, second-order deltas (smooth movement packs into tiny numbers), then deflate
+async function ghostEncode(rep, hz){
+  const {Y, P, C} = ghostSamples(rep, hz), out = [];
+  vwrite(out, Math.round(hz * 2)); vwrite(out, Y.length);
+  for (const A of [Y, P]){ let p1 = 0, d1 = 0; for (const v of A){ const q = Math.round(v * 10), d = q - p1; vwrite(out, d - d1); d1 = d; p1 = q; } }
+  let pc = 0; for (const v of C){ vwrite(out, v - pc); pc = v; }
+  return b64u.enc(await zip(Uint8Array.from(out)));
+}
+const GHOSTS = new Map();
+async function ghostDecode(str){
+  if (GHOSTS.has(str)) return GHOSTS.get(str);
+  const read = vreader(await zip(b64u.dec(str), true));
+  const hz = read() / 2, N = read();
+  if (!(hz > 0 && hz <= 60 && N > 1 && N < 20000)) throw new Error('bad ghost header');
+  const G = {hz, N, Y:new Float32Array(N), P:new Float32Array(N), C:new Float32Array(N)};
+  for (const A of [G.Y, G.P]){ let p1 = 0, d1 = 0; for (let k = 0; k < N; k++){ const d = d1 + read(); p1 += d; d1 = d; A[k] = p1 / 10; } }
+  let pc = 0; for (let k = 0; k < N; k++){ pc += read(); G.C[k] = pc; }
+  GHOSTS.set(str, G);
+  return G;
+}
+// smooth (Catmull-Rom) between samples so a 10 Hz ghost still moves fluidly
+function ghostAt(G, t){
+  const x = clamp(t * G.hz, 0, G.N - 1), i = Math.floor(x), f = x - i, I = k => clamp(k, 0, G.N - 1);
+  const cr = A => { const p0 = A[I(i-1)], p1 = A[i], p2 = A[I(i+1)], p3 = A[I(i+2)]; return 0.5 * (2*p1 + (p2 - p0)*f + (2*p0 - 5*p1 + 4*p2 - p3)*f*f + (3*p1 - p0 - 3*p2 + p3)*f*f*f); };
+  return {yaw:cr(G.Y), pitch:cr(G.P), c:G.C[i]};
+}
+function drawGhostMark(yaw, pitch, name){
+  const d = dirFrom(yaw, pitch), c = toCam([d[0]*10, d[1]*10, d[2]*10]); if (c[2] < 0.05) return;
+  const [x, y] = proj(c); if (x < -30 || x > W + 30 || y < -30 || y > H + 30) return;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI*2); ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke();
+  ctx.lineWidth = 2; ctx.strokeStyle = hexA(C_REF, 0.9); ctx.stroke();
+  ctx.fillStyle = hexA(C_REF, 0.9); ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+  ctx.font = '600 11px Segoe UI'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(name, x + 12, y - 8);
+  ctx.restore();
+}
+function drawGhostTrail(R){
+  const G = R.G, t1 = R.t, t0 = Math.max(0, t1 - R.trail), pts = [];
+  for (let t = t0; t <= t1 + 1e-6; t += 1 / 60){
+    const q = ghostAt(G, Math.min(t, t1)), d = dirFrom(q.yaw, q.pitch), c = toCam([d[0]*10, d[1]*10, d[2]*10]);
+    pts.push(c[2] > 0.05 ? {p:proj(c), t} : null);
+  }
+  ctx.lineWidth = 2; ctx.lineCap = 'round';
+  for (let k = 1; k < pts.length; k++){
+    const a = pts[k-1], b = pts[k]; if (!a || !b) continue;
+    ctx.strokeStyle = hexA(C_REF, 0.2 + 0.6 * (1 - clamp((t1 - b.t) / R.trail, 0, 1)));
+    ctx.beginPath(); ctx.moveTo(a.p[0], a.p[1]); ctx.lineTo(b.p[0], b.p[1]); ctx.stroke();
+  }
+  const q = ghostAt(G, t1); drawGhostMark(q.yaw, q.pitch, R.rep.ghost.name);
+}
+
+// ---- links ----
+async function buildLink(rec, rep){
+  const head = {v:1, n:(S.name || '').trim().slice(0, 24) || 'A friend', d:rec.drill, s:rec.seed, du:rec.duration, df:rec.difficulty,
+    fov:rec.fov, fm:rec.fovMode, sc:rec.score, st:rec.duel || {}, cm:Math.round(360 / (rec.sens * YAW) / (rep ? rep.dpi : S.dpi) * 2.54 * 10) / 10, t:Math.round(Date.parse(rec.date) / 1000)};
+  const base = SHARE_BASE + '#c=' + b64u.enc(await zip(new TextEncoder().encode(JSON.stringify(head))));
+  if (rep && rep.frames && rep.frames.length){
+    for (const hz of [20, 15, 10, 7.5, 5]){
+      const url = base + '.' + await ghostEncode(rep, hz);
+      if (url.length <= LINK_MAX) return {url, hz};
+    }
+  }
+  return {url:base, hz:0};
+}
+function validChal(o){
+  if (!o || o.v !== 1 || typeof o.d !== 'string') return null;
+  const d = drillById(o.d); if (!d || d.sandbox) return null;
+  const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : null;
+  if (num(o.s, 0, 4294967295) == null) return null;
+  const e = {d:o.d, s:o.s >>> 0, du:[30, 45, 60, 90].includes(o.du) ? o.du : 60, df:[0, 1, 2].includes(o.df) ? o.df : 1,
+    fov:num(o.fov, 50, 140) ?? 90, fm:FOV_TXT[o.fm] ? o.fm : 'source43', ghost:null};
+  e.key = [e.d, e.s, e.du, e.df, e.fov, e.fm].join('|');
+  e.opp = {name:String(o.n || 'A friend').slice(0, 24), sc:num(o.sc, 0, 1e7) ?? 0, st:{}, cm:num(o.cm, 0, 10000), at:num(o.t, 0, 1e11)};
+  if (o.st && typeof o.st === 'object') for (const k in DUEL_DEF){ const v = num(o.st[k], -1e6, 1e6); if (v != null) e.opp.st[k] = v; }
+  return e;
+}
+let CHALS = JSON.parse(localStorage.getItem('dlat.challenges') || '[]');
+const saveChals = () => localStorage.setItem('dlat.challenges', JSON.stringify(CHALS));
+function addChal(e){
+  CHALS = CHALS.filter(x => !(x.key === e.key && x.opp.name === e.opp.name));
+  CHALS.push(e);
+  CHALS.sort((a, b) => a.opp.got - b.opp.got); while (CHALS.length > 30) CHALS.shift();
+  saveChals();
+}
+function myBest(key){
+  let b = null; for (const r of HISTORY) if (r.ck === key && (!b || r.score > b.score)) b = r;
+  return b && {name:'You', sc:b.score, st:b.duel || {}, rec:b};
+}
+const chalSettingsTxt = e => `${['Easy', 'Normal', 'Hard'][e.df]} · ${e.du} s · FOV ${e.fov} (${FOV_TXT[e.fm]})`;
+async function readChalHash(){
+  const m = location.hash.match(/^#c=([A-Za-z0-9_-]+)(?:\.([A-Za-z0-9_-]+))?$/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  let e = null;
+  try { e = validChal(JSON.parse(new TextDecoder().decode(await zip(b64u.dec(m[1]), true)))); } catch(err){ console.error(err); }
+  if (!e){ alert('This challenge link is damaged or incomplete. Ask your friend to copy it again.'); return; }
+  if (m[2]){ try { await ghostDecode(m[2]); e.ghost = m[2]; } catch(err){ console.error(err); } }
+  e.opp.got = Date.now();
+  addChal(e);
+  if (state === 'menu'){ openTab('train'); openChalModal(e); }
+}
+function openChalModal(e){
+  const mine = myBest(e.key), d = drillById(e.d), G = !!e.ghost;
+  if (G) ghostDecode(e.ghost).catch(() => {});
+  $('ch-body').innerHTML = `
+    <div class="sub">${esc(e.opp.name)} challenged you</div>
+    <h2>${d.name}</h2>
+    <div class="note">${chalSettingsTxt(e)}${e.opp.cm ? ` · their sensitivity: ${e.opp.cm} cm/360` : ''}</div>
+    <div class="score">${fmtScore(e.d, e.opp.sc)}</div>
+    <div class="pb">Their score. You get exactly the same targets they had.</div>
+    ${mine ? `<div class="ctitle" style="text-align:left">Your best on this challenge so far</div>` + duelHTML(e.d, mine, e.opp) : ''}
+    <p class="note" style="text-align:left">You keep your own sensitivity. Difficulty, length and FOV switch to theirs for this challenge only, and your settings come back when you return to the menu.</p>
+    ${G ? `<div class="row" style="justify-content:center;gap:8px"><input type="checkbox" id="ch-ghost" checked><label for="ch-ghost">Race their ghost (${d.type === 'track' ? 'shows their crosshair and score live' : 'shows their hit count live'})</label></div>`
+        : '<p class="note">This link has no ghost: the run was too long to fit in a link, so you race their final score.</p>'}`;
+  $('ch-play').textContent = mine ? 'Rematch' : 'Play challenge';
+  $('ch-play').onclick = () => startChallenge(e, G && $('ch-ghost').checked);
+  $('ov-chal').classList.add('on');
+}
+$('ch-close').onclick = () => $('ov-chal').classList.remove('on');
+function startChallenge(e, ghostOn){
+  endChal();
+  CH = {e, G:ghostOn && e.ghost ? GHOSTS.get(e.ghost) || null : null};
+  if (ghostOn && e.ghost && !CH.G){ const c = CH; ghostDecode(e.ghost).then(G => { c.G = G; }).catch(() => {}); }
+  CH_BAK = {duration:S.duration, difficulty:S.difficulty, fov:S.fov, fovMode:S.fovMode};
+  Object.assign(S, {duration:e.du, difficulty:e.df, fov:e.fov, fovMode:e.fm});
+  routine = null; startDrill(e.d);
+}
+function endChal(){ if (CH_BAK) Object.assign(S, CH_BAK); CH = null; CH_BAK = null; }
+addEventListener('hashchange', readChalHash);
+
+function renderChalCard(){
+  const el = $('chalcard');
+  if (!CHALS.length){ el.style.display = 'none'; return; }
+  el.style.display = '';
+  const list = CHALS.map((e, i) => ({e, i})).sort((a, b) => b.e.opp.got - a.e.opp.got).slice(0, 8);
+  el.innerHTML = `<h3 style="margin:0 0 2px;font-size:16px">Challenges</h3>
+    <div class="note" style="margin-bottom:6px">Links your friends sent you. To challenge someone, finish any drill and press <b>Share / challenge</b>.</div>
+    <table><thead><tr><th>From</th><th>Drill</th><th>Their score</th><th>Your best</th><th></th><th></th></tr></thead><tbody>
+    ${list.map(({e, i}) => {
+      const mine = myBest(e.key);
+      const res = !mine ? '<span class="tag">Not played</span>' : mine.sc > e.opp.sc ? '<span class="tag on">You lead</span>' : mine.sc === e.opp.sc ? '<span class="tag">Tied</span>' : '<span class="tag over">They lead</span>';
+      return `<tr><td><b>${esc(e.opp.name)}</b><div class="note">${new Date(e.opp.got).toLocaleDateString()}</div></td>
+        <td>${drillById(e.d).name}<div class="note">${chalSettingsTxt(e)}</div></td><td>${fmtScore(e.d, e.opp.sc)}</td><td>${mine ? fmtScore(e.d, mine.sc) : '–'}</td><td>${res}</td>
+        <td style="white-space:nowrap"><button class="btn tiny" data-chal="${i}">${mine ? 'Rematch' : 'Play'}</button> <button class="btn ghost tiny" data-chdel="${i}">Remove</button></td></tr>`;
+    }).join('')}</tbody></table>`;
+  el.querySelectorAll('[data-chal]').forEach(b => b.onclick = () => openChalModal(CHALS[+b.dataset.chal]));
+  el.querySelectorAll('[data-chdel]').forEach(b => b.onclick = () => { CHALS.splice(+b.dataset.chdel, 1); saveChals(); renderMenu(); });
+}
+
+// ---- share dialog ----
+let SH = null;
+function shareLast(){
+  if (!lastResult) return;
+  const rec = lastResult.rec, rep = lastRep && lastRep.rep.id === rec.id ? lastRep.rep : null;
+  openShare(rec, rep);
+}
+async function shareById(id){
+  const rec = HISTORY.find(r => r.id === id); if (!rec) return;
+  let rep = null; try { rep = await RDB.get(id); } catch(e){}
+  openShare(rec, rep || null);
+}
+function openShare(rec, rep){
+  if (document.pointerLockElement) document.exitPointerLock();
+  SH = {rec, rep, n:0};
+  $('sh-name').value = S.name || '';
+  $('ov-share').classList.add('on');
+  shareRefresh();
+}
+function closeShare(){ $('ov-share').classList.remove('on'); SH = null; }
+async function shareRefresh(){
+  if (!SH) return;
+  const me = SH, run = ++me.n, {rec, rep} = me;
+  me.canvas = drawShareCard(rec, rep); $('sh-img').src = me.canvas.toDataURL('image/png');
+  $('sh-status').textContent = '';
+  if (rec.seed == null){
+    me.link = null; $('sh-link').value = ''; $('sh-copylink').disabled = true;
+    $('sh-linknote').textContent = 'This run was recorded before challenge links existed, so it can\'t become a challenge. Play the drill again to get a link.';
+    return;
+  }
+  $('sh-copylink').disabled = true; $('sh-linknote').textContent = 'Building link…';
+  let L; try { L = await buildLink(rec, rep); } catch(e){ console.error(e); $('sh-linknote').textContent = 'Could not build a link in this browser. Use Chrome or Edge.'; return; }
+  if (SH !== me || run !== me.n) return;
+  me.link = L.url; $('sh-link').value = L.url; $('sh-copylink').disabled = false;
+  const same = `Your friend gets exactly the same targets at ${['Easy', 'Normal', 'Hard'][rec.difficulty]}, ${rec.duration} s, FOV ${rec.fov}, with their own sensitivity.`;
+  $('sh-linknote').textContent = L.hz ? `${same} They can race your ghost: your crosshair and score, recorded ${L.hz} times a second. The link is ${L.url.length} characters, short enough for a Discord message.`
+    : rep ? `${same} This run is too long to fit your ghost in a link, so they race your final score.` : `${same} This run's replay is no longer stored, so the link has no ghost.`;
+}
+const shStatus = t => $('sh-status').textContent = t;
+$('sh-name').addEventListener('change', () => { S.name = $('sh-name').value.trim().slice(0, 24); saveSettings(); shareRefresh(); });
+$('sh-copyimg').onclick = async () => {
+  try {
+    const blob = await new Promise(r => SH.canvas.toBlob(r, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+    shStatus('Image copied. Paste it into Discord with Ctrl+V.');
+  } catch(e){ shStatus('This browser blocked copying the image. Use Download PNG instead.'); }
+};
+$('sh-dl').onclick = () => {
+  const a = document.createElement('a'); a.href = SH.canvas.toDataURL('image/png');
+  a.download = `deadeye-${SH.rec.drill}-${SH.rec.date.slice(0, 10)}.png`; a.click();
+};
+$('sh-copylink').onclick = async () => {
+  if (!SH || !SH.link) return;
+  try { await navigator.clipboard.writeText(SH.link); }
+  catch(e){ $('sh-link').select(); document.execCommand('copy'); }
+  shStatus('Link copied. Send it to a friend.');
+};
+$('sh-link').onfocus = () => $('sh-link').select();
+$('sh-close').onclick = closeShare;
+
+// ---- result card image (1200 × 630) ----
+function drawShareCard(rec, rep){
+  const CW = 1200, CHh = 630, c = document.createElement('canvas'); c.width = CW; c.height = CHh;
+  const x = c.getContext('2d'), d = drillById(rec.drill), A = '#f0a83a', MUT = '#9aa0aa', TXT = '#e8e6e1';
+  const bg = x.createLinearGradient(0, 0, CW, CHh); bg.addColorStop(0, '#1d1a14'); bg.addColorStop(0.55, '#14171c'); bg.addColorStop(1, '#0c0e11');
+  x.fillStyle = bg; x.fillRect(0, 0, CW, CHh);
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+  x.font = '800 30px Segoe UI'; x.fillStyle = TXT; x.fillText('DEAD', 48, 70);
+  const lw = x.measureText('DEAD').width; x.fillStyle = A; x.fillText('EYE', 48 + lw, 70);
+  x.font = '15px Segoe UI'; x.fillStyle = MUT; x.fillText('Aim trainer for Deadlock', 48, 94);
+  x.font = '700 14px Segoe UI'; x.fillStyle = A; x.fillText(d.cat.toUpperCase(), 48, 152);
+  x.font = '800 50px Segoe UI'; x.fillStyle = TXT; x.fillText(d.name, 48, 204);
+  x.font = '17px Segoe UI'; x.fillStyle = MUT;
+  x.fillText([(S.name || '').trim(), ['Easy', 'Normal', 'Hard'][rec.difficulty], rec.duration + ' s', new Date(rec.date).toLocaleDateString()].filter(Boolean).join('   ·   '), 48, 238);
+  x.font = '900 112px Segoe UI'; x.fillStyle = A; x.fillText(fmtScore(rec.drill, rec.score), 42, 352);
+  const badge = (txt, fg, bgc, y) => {
+    x.font = '800 14px Segoe UI'; const w = x.measureText(txt).width + 24;
+    x.fillStyle = bgc; x.beginPath(); x.roundRect(48, y, w, 28, 14); x.fill();
+    x.fillStyle = fg; x.fillText(txt, 60, y + 19);
+  };
+  if (rec.vs != null){
+    const won = rec.score > rec.vsSc, tie = rec.score === rec.vsSc;
+    badge(`${tie ? 'TIED WITH' : won ? 'BEAT' : 'LOST TO'} ${rec.vs.toUpperCase()} (${fmtScore(rec.drill, rec.vsSc)})`, won ? '#8be0a4' : tie ? TXT : '#ffb27a', won ? '#1b3324' : tie ? '#2a2f37' : '#3a2316', 376);
+  } else if (rec.pb) badge('NEW PERSONAL BEST', '#8be0a4', '#1b3324', 376);
+  // stat tiles
+  const keys = Object.keys(DUEL_DEF).filter(k => rec.duel && rec.duel[k] != null).slice(0, 4);
+  keys.forEach((k, i) => {
+    const tx = 48 + i * 152, ty = 440;
+    x.fillStyle = 'rgba(20,23,28,.9)'; x.strokeStyle = '#272c35'; x.lineWidth = 1;
+    x.beginPath(); x.roundRect(tx, ty, 140, 92, 10); x.fill(); x.stroke();
+    x.font = '700 28px Segoe UI'; x.fillStyle = TXT; x.fillText(String(DUEL_DEF[k][2](rec.duel[k])), tx + 14, ty + 44);
+    x.font = '13px Segoe UI'; x.fillStyle = MUT; x.fillText(DUEL_DEF[k][0], tx + 14, ty + 72);
+  });
+  x.font = '16px Segoe UI'; x.fillStyle = MUT; x.fillText('Think you can beat it?  ' + SHARE_BASE.replace(/^https?:\/\//, '').replace(/\/$/, ''), 48, 590);
+  // right panel
+  if (rep && rep.frames && rep.frames.length){
+    const X0 = 690, Y0 = 60, pw = 462, ph = 510;
+    x.fillStyle = 'rgba(12,14,17,.75)'; x.strokeStyle = '#272c35'; x.beginPath(); x.roundRect(X0, Y0, pw, ph, 14); x.fill(); x.stroke();
+    if (d.type === 'click') cardShots(x, rep, X0, Y0, pw, ph); else cardTimeline(x, rep, X0, Y0, pw, ph);
+  }
+  return c;
+}
+function cardShots(x, rep, X0, Y0, w, h){
+  const TM = {}; rep.targets.forEach(T => TM[T.id] = T);
+  x.font = '700 18px Segoe UI'; x.fillStyle = '#e8e6e1'; x.fillText('Where your shots landed', X0 + 22, Y0 + 36);
+  x.font = '13px Segoe UI'; x.fillStyle = '#9aa0aa'; x.fillText(rep.drill === 'headshot' ? 'Around the head. Filled circle = head size.' : 'Around the target. Filled circle = target size.', X0 + 22, Y0 + 58);
+  const cx = X0 + w / 2, cy = Y0 + 70 + (h - 120) / 2, R = Math.min(w - 40, h - 130) / 2, sc = R / 3;
+  x.strokeStyle = 'rgba(140,155,175,.22)'; x.lineWidth = 1; x.setLineDash([4, 5]);
+  for (const k of [2, 3]){ x.beginPath(); x.arc(cx, cy, k * sc, 0, Math.PI*2); x.stroke(); }
+  x.setLineDash([]); x.beginPath(); x.moveTo(cx - R, cy); x.lineTo(cx + R, cy); x.moveTo(cx, cy - R); x.lineTo(cx, cy + R); x.stroke();
+  x.fillStyle = hexA(S.targetColor, 0.3); x.strokeStyle = hexA(S.targetColor, 0.85); x.lineWidth = 2;
+  x.beginPath(); x.arc(cx, cy, sc, 0, Math.PI*2); x.fill(); x.stroke();
+  const cats = rep.drill === 'headshot' ? [['Crit', '#ffd24a'], ['Body', '#3cf0c8'], ['Miss', '#ff6b5a']] : [['Hit', '#3cf0c8'], ['Miss', '#ff6b5a']];
+  const cnt = cats.map(() => 0);
+  for (const s of rep.shots){
+    let T = s.tid ? TM[s.tid] : null;
+    if (!T){ let be = Infinity; for (const U of rep.targets){ if (!aliveAt(U, s.t)) continue; const a = aimInfo(U, s.t, rep.drill, s.yaw, s.pitch), e = Math.hypot(a.ox, a.oy); if (e < be){ be = e; T = U; } } }
+    if (!T) continue;
+    const a = aimInfo(T, s.t, rep.drill, s.yaw, s.pitch); if (!(a.angR > 0)) continue;
+    let rx = a.ox / a.angR, ry = a.oy / a.angR; const L = Math.hypot(rx, ry); if (L > 3.1){ rx *= 3.1 / L; ry *= 3.1 / L; }
+    const ci = !s.tid ? cats.length - 1 : rep.drill === 'headshot' && s.part !== 'head' ? 1 : 0; cnt[ci]++;
+    x.beginPath(); x.arc(cx + rx * sc, cy - ry * sc, 5, 0, Math.PI*2);
+    x.fillStyle = cats[ci][1]; x.fill(); x.lineWidth = 2; x.strokeStyle = '#0c0e11'; x.stroke();
+  }
+  let lx = X0 + 22; x.font = '14px Segoe UI';
+  cats.forEach(([l, col], i) => {
+    x.fillStyle = col; x.beginPath(); x.arc(lx + 5, Y0 + h - 24, 5, 0, Math.PI*2); x.fill();
+    x.fillStyle = '#e8e6e1'; const t = `${l} ${cnt[i]}`; x.fillText(t, lx + 16, Y0 + h - 19); lx += x.measureText(t).width + 40;
+  });
+}
+function cardTimeline(x, rep, X0, Y0, w, h){
+  const F = rep.frames, n = F.length / 4, nb = Math.max(1, Math.round(rep.duration)), fire = new Array(nb).fill(0), on = new Array(nb).fill(0);
+  let firing = 0; for (let i = 0; i < n; i++) if (F[i*4+3] & 1) firing++;
+  const useFire = firing / n >= 0.2;
+  for (let i = 0; i < n; i++){
+    const b = Math.min(nb - 1, Math.floor(F[i*4])), fl = F[i*4+3];
+    if (useFire && !(fl & 1)) continue;
+    fire[b]++; if (fl & 2) on[b]++;
+  }
+  x.font = '700 18px Segoe UI'; x.fillStyle = '#e8e6e1'; x.fillText('Time on target, second by second', X0 + 22, Y0 + 36);
+  x.font = '13px Segoe UI'; x.fillStyle = '#9aa0aa'; x.fillText(useFire ? 'Share of each second spent on target while firing.' : 'Share of each second with the crosshair on target.', X0 + 22, Y0 + 58);
+  const px = X0 + 58, py = Y0 + 90, pw = w - 80, ph = h - 150;
+  x.font = '12px Segoe UI'; x.textAlign = 'right';
+  for (const v of [0, 0.5, 1]){
+    const y = py + ph * (1 - v); x.strokeStyle = 'rgba(140,155,175,.18)'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(px, y); x.lineTo(px + pw, y); x.stroke();
+    x.fillStyle = '#9aa0aa'; x.fillText(Math.round(v * 100) + '%', px - 8, y + 4);
+  }
+  const bw = pw / nb, gap = bw > 6 ? 2 : 1;
+  x.fillStyle = '#f0a83a';
+  for (let b = 0; b < nb; b++){
+    if (!fire[b]) continue;
+    const v = on[b] / fire[b], bh = Math.max(1, v * ph);
+    x.beginPath(); x.roundRect(px + b * bw + gap / 2, py + ph - bh, Math.max(1, bw - gap), bh, [Math.min(3, bw / 2), Math.min(3, bw / 2), 0, 0]); x.fill();
+  }
+  x.textAlign = 'center'; x.fillStyle = '#9aa0aa';
+  for (const s of [0, Math.round(nb / 2), nb]) x.fillText(s + ' s', px + s * bw, py + ph + 20);
+  x.textAlign = 'left';
+}
+
 // ---------- menu UI ----------
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
 function openTab(name){
@@ -2138,6 +2601,7 @@ function renderMenu(){
   bl.textContent = BLOCKED_MSG; bl.style.display = lockBlocked() ? 'block' : 'none';
   document.getElementById('firstrun').style.display = firstRun && !localStorage.getItem('dlat.touched') ? 'block' : 'none';
   renderPlanCard();
+  renderChalCard();
   document.getElementById('drillgrid').innerHTML = DRILLS.map(d => `
     <div class="card drill">
       <div class="cat">${d.cat}</div><h3>${d.name}</h3><p>${d.desc}</p>
@@ -2152,11 +2616,13 @@ function renderMenu(){
     <td><b>${drillById(r.drill).name}</b><div class="note">${['Easy', 'Normal', 'Hard'][r.difficulty]} · ${r.duration}s · sens ${r.sens}</div></td>
     <td>${fmtScore(r.drill, r.score)}</td><td class="note">${r.an ? insightLine(r.an) : '–'}</td>
     <td style="white-space:nowrap"><button class="btn tiny" data-watch="${r.id}">Watch</button>
+    <button class="btn ghost tiny" data-share="${r.id}">Share</button>
     <button class="btn ghost tiny" data-pin="${r.id}">${r.pinned ? 'Unpin' : 'Pin'}</button>
     <button class="btn ghost tiny" data-exp="${r.id}">Export</button>
     <button class="btn ghost tiny" data-del="${r.id}">Delete</button></td></tr>`).join('')
     : '<tr><td colspan="5" class="note">No replays yet. Play any drill and it will be recorded automatically.</td></tr>';
   document.querySelectorAll('[data-watch]').forEach(b => b.onclick = () => openReplayById(b.dataset.watch));
+  document.querySelectorAll('[data-share]').forEach(b => b.onclick = () => shareById(b.dataset.share));
   document.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => { const r = HISTORY.find(x => x.id === b.dataset.pin); r.pinned = !r.pinned; saveHistory(); pruneReplays(); renderMenu(); });
   document.querySelectorAll('[data-exp]').forEach(b => b.onclick = async () => { const rep = await RDB.get(b.dataset.exp).catch(() => null); if (rep) rpExport(rep); else alert('This replay is no longer stored.'); });
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
@@ -2222,6 +2688,7 @@ document.getElementById('resetdata').onclick = async () => {
 show('menu');
 if (firstRun) openTab('settings'); else renderMenu();
 setTimeout(backfillProfiles, 500);
+readChalHash();
 </script>
 </body>
 </html>
